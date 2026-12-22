@@ -623,6 +623,23 @@
 
     /* ── フッター ───────────────────────────────────────── */
     footer { background: var(--black); color: var(--gray-400); text-align: center; font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; padding: 22px 16px; }
+
+    /* ── ナレーターモード（伊予弁の読み上げ・キャラクター） ── */
+    .narr-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 18px; }
+    .narr-char { text-align: left; font: inherit; background: var(--white); border: 1px solid var(--gray-200); border-radius: 4px; padding: 10px 12px; cursor: pointer; }
+    .narr-char:hover { border-color: var(--gray-400); }
+    .narr-char.active { border-color: var(--black); box-shadow: inset 0 0 0 1px var(--black); }
+    .narr-char b { display: block; font-size: 0.92rem; }
+    .narr-char span { display: block; font-size: 0.72rem; color: var(--gray-600); margin-top: 3px; }
+    .narr-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin: 6px 0 16px; }
+    .narr-slider label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--gray-600); }
+    .narr-slider input { width: 100%; }
+    .narr-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .narr-status { font-size: 0.78rem; color: var(--gray-600); }
+    .narr-status.ng { color: #b91c1c; }
+    #narr-input { width: 100%; min-height: 90px; font: inherit; padding: 12px; border: 1px solid var(--gray-200); border-radius: 3px; background: var(--gray-100); }
+    .narr-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .narr-custom input, .narr-custom select { font: inherit; padding: 6px 8px; border: 1px solid var(--gray-200); border-radius: 3px; }
   </style>
 </head>
 <body>
@@ -702,6 +719,7 @@
       <button class="tab-btn active" data-tab="search"   onclick="switchTab('search')">調べるモード</button>
       <button class="tab-btn"        data-tab="training" onclick="switchTab('training')">研修モード</button>
       <button class="tab-btn"        data-tab="convert"  onclick="switchTab('convert')">変換モード</button> <!-- 標準語→伊予弁変換タブ -->
+      <button class="tab-btn"        data-tab="narrator" onclick="switchTab('narrator')">ナレーター</button> <!-- 伊予弁の読み上げ・キャラクター -->
     </div>
 
     <!-- ════════════════════════════════════════════════════ -->
@@ -947,6 +965,7 @@
           </div>
           <div class="convert-actions">
             <button class="sample-btn" id="convert-copy-btn" onclick="copyConvertedText()">この文をコピー</button>
+            <button class="sample-btn" onclick="narrFromConvert()">この文を読み上げる</button>
             <span class="convert-copy-status" id="convert-copy-status"></span>
           </div>
         </div>
@@ -957,6 +976,50 @@
       </div>
 
     </div><!-- /#convert-mode -->
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!--  ナレーターモード（伊予弁を声で読む・キャラクター）     -->
+    <!--  声は利用者の PC で動く VOICEVOX（既定 http://127.0.0.1:50021）を直接呼ぶ。サーバーは通さない -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div id="narrator-mode" style="display:none">
+      <div class="card">
+        <h2>伊予弁ナレーター</h2>
+        <label class="field-label">キャラクター</label>
+        <div class="narr-chars" id="narr-chars"></div>
+
+        <label class="field-label">声の調整</label>
+        <div class="narr-sliders">
+          <div class="narr-slider"><label>速さ <span id="narr-speed-v"></span></label><input type="range" id="narr-speed" min="0.5" max="1.5" step="0.01" oninput="narrSlider()"></div>
+          <div class="narr-slider"><label>高さ <span id="narr-pitch-v"></span></label><input type="range" id="narr-pitch" min="-0.15" max="0.15" step="0.01" oninput="narrSlider()"></div>
+          <div class="narr-slider"><label>抑揚 <span id="narr-into-v"></span></label><input type="range" id="narr-into" min="0" max="2" step="0.01" oninput="narrSlider()"></div>
+          <div class="narr-slider"><label>間の長さ <span id="narr-pause-v"></span></label><input type="range" id="narr-pause" min="0" max="2" step="0.01" oninput="narrSlider()"></div>
+        </div>
+
+        <label class="field-label" for="narr-input">読み上げる伊予弁</label>
+        <textarea id="narr-input" placeholder="伊予弁の文を入力（変換モードの結果から「この文を読み上げる」でも入ります）"></textarea>
+        <div class="narr-row">
+          <button id="narr-play" class="sample-btn" onclick="narrPlay()">▶ 読み上げる</button>
+          <button class="sample-btn" onclick="narrDownload()">音声を保存</button>
+          <span class="narr-status" id="narr-status"></span>
+        </div>
+        <audio id="narr-audio" style="display:none"></audio>
+      </div>
+
+      <div class="card">
+        <h2>キャラクターをつくる</h2>
+        <div class="narr-custom">
+          <input id="narr-new-name" placeholder="キャラの名前（例：みかんおじさん）">
+          <select id="narr-new-voice"><option value="">声を選ぶ（VOICEVOX 起動後に出ます）</option></select>
+          <input id="narr-new-desc" placeholder="ひとこと説明（例：のんびり話す農家のおじさん）" style="grid-column: 1 / -1">
+        </div>
+        <div class="convert-hint">上の「声の調整」の値がそのまま保存されます。保存したキャラはこの端末に残ります。</div>
+        <div class="narr-row">
+          <button class="sample-btn" onclick="narrSaveChar()">このキャラを保存</button>
+          <button class="sample-btn" onclick="narrDeleteChar()">選択中の自作キャラを消す</button>
+        </div>
+        <div class="convert-hint">声の合成: VOICEVOX（各キャラクターの利用規約に従ってください。公開する音声には「VOICEVOX:キャラクター名」の表記が必要です）。</div>
+      </div>
+    </div><!-- /#narrator-mode -->
 
   </div><!-- /.container -->
 
@@ -1177,6 +1240,8 @@
       document.getElementById('search-mode').style.display   = mode === 'search'   ? 'block' : 'none'; // 調べるモードの表示切替
       document.getElementById('training-mode').style.display = mode === 'training' ? 'block' : 'none'; // 研修モードの表示切替
       document.getElementById('convert-mode').style.display  = mode === 'convert'  ? 'block' : 'none'; // 変換モードの表示切替
+      document.getElementById('narrator-mode').style.display = mode === 'narrator' ? 'block' : 'none'; // ナレーターモードの表示切替
+      if (mode === 'narrator') narrInit();                          // 初回に VOICEVOX の確認とキャラ描画
       document.querySelectorAll('.tab-btn').forEach(function(btn) {
         btn.classList.toggle('active', btn.dataset.tab === mode);   // 選択中タブのハイライトを更新する
       });
@@ -1992,6 +2057,176 @@
       const div = document.createElement('div');
       div.appendChild(document.createTextNode(str));
       return div.innerHTML;
+    }
+    // ════════════════════════════════════════════════════════
+    //  ナレーターモード：伊予弁を VOICEVOX の声で読む・キャラクターを作る
+    //  VOICEVOX は利用者の PC で動かす（サーバーは通さない・費用なし）
+    // ════════════════════════════════════════════════════════
+    const NARR_ENGINE = localStorage.getItem('narrEngine') || 'http://127.0.0.1:50021';
+    // 既定のキャラクター。南海放送の要望（ナレーター・低くゆっくり・読み聞かせ）に合わせた初期値
+    const NARR_PRESETS = [
+      { id: 'narrator', name: 'ナレーター',       desc: 'はっきり読むアナウンス声', voice: 'No.7（アナウンス）', speaker: 30, speed: 1.0,  pitch: 0,     into: 1.0, pause: 1.0 },
+      { id: 'low-slow', name: '低くゆっくり',     desc: '落ち着いた低い声でゆっくり', voice: '青山龍星',          speaker: 13, speed: 0.82, pitch: -0.06, into: 0.9, pause: 1.3 },
+      { id: 'story',    name: '読み聞かせ',       desc: 'やわらかく、間を長めに',   voice: '冥鳴ひまり',        speaker: 14, speed: 0.88, pitch: 0,     into: 1.15, pause: 1.5 },
+      { id: 'grandpa',  name: 'おじいちゃん',     desc: '年配の地元の人のイメージ', voice: 'ちび式じい',        speaker: 42, speed: 0.9,  pitch: 0,     into: 1.0, pause: 1.2 },
+      { id: 'guide',    name: '元気な案内役',     desc: '明るく速め、抑揚強め',     voice: '四国めたん',        speaker: 2,  speed: 1.05, pitch: 0,     into: 1.3, pause: 0.9 },
+    ];
+    let narrState = { inited: false, chars: [], current: null, lastWav: null, lastKey: '' };
+
+    function narrCustomChars() {
+      try { return JSON.parse(localStorage.getItem('narrChars') || '[]'); } catch { return []; }
+    }
+
+    function narrStatus(msg, ng) {
+      const el = document.getElementById('narr-status');
+      el.textContent = msg; el.classList.toggle('ng', !!ng);
+    }
+
+    async function narrInit() {
+      narrRenderChars();
+      if (!narrState.current) narrSelect(narrState.chars[0].id);
+      if (narrState.inited) return;
+      try {
+        const r = await fetch(NARR_ENGINE + '/speakers');
+        if (!r.ok) throw new Error(r.status);
+        const sp = await r.json();
+        const sel = document.getElementById('narr-new-voice');
+        sel.innerHTML = '';
+        sp.forEach(function(s) { s.styles.forEach(function(st) {
+          const o = document.createElement('option');
+          o.value = st.id; o.textContent = s.name + '（' + st.name + '）'; sel.appendChild(o);
+        }); });
+        narrState.inited = true;
+        narrStatus('VOICEVOX につながりました');
+      } catch {
+        narrStatus('VOICEVOX につながりません。この PC で VOICEVOX を起動してから、もう一度このタブを開いてください', true);
+      }
+    }
+
+    function narrRenderChars() {
+      narrState.chars = NARR_PRESETS.concat(narrCustomChars());
+      const box = document.getElementById('narr-chars');
+      box.innerHTML = '';
+      narrState.chars.forEach(function(c) {
+        const b = document.createElement('button');
+        b.className = 'narr-char' + (narrState.current && narrState.current.id === c.id ? ' active' : '');
+        b.onclick = function() { narrSelect(c.id); };
+        const t = document.createElement('b'); t.textContent = c.name;
+        const d = document.createElement('span'); d.textContent = c.desc + '（声：' + c.voice + '）';
+        b.appendChild(t); b.appendChild(d); box.appendChild(b);
+      });
+    }
+
+    function narrSelect(id) {
+      const c = narrState.chars.find(function(x) { return x.id === id; });
+      if (!c) return;
+      narrState.current = c;
+      document.getElementById('narr-speed').value = c.speed;
+      document.getElementById('narr-pitch').value = c.pitch;
+      document.getElementById('narr-into').value  = c.into;
+      document.getElementById('narr-pause').value = c.pause;
+      narrSlider();
+      narrRenderChars();
+    }
+
+    function narrSlider() {
+      document.getElementById('narr-speed-v').textContent = Number(document.getElementById('narr-speed').value).toFixed(2) + ' 倍';
+      document.getElementById('narr-pitch-v').textContent = Number(document.getElementById('narr-pitch').value).toFixed(2);
+      document.getElementById('narr-into-v').textContent  = Number(document.getElementById('narr-into').value).toFixed(2);
+      document.getElementById('narr-pause-v').textContent = Number(document.getElementById('narr-pause').value).toFixed(2) + ' 倍';
+    }
+
+    function narrParams() {
+      return {
+        speaker: narrState.current.speaker,
+        speed:   Number(document.getElementById('narr-speed').value),
+        pitch:   Number(document.getElementById('narr-pitch').value),
+        into:    Number(document.getElementById('narr-into').value),
+        pause:   Number(document.getElementById('narr-pause').value),
+      };
+    }
+
+    // 文から音声（WAV の Blob）を作る。同じ文・同じ設定なら作り直さない
+    async function narrSynthesize(text) {
+      const p = narrParams();
+      const key = JSON.stringify([text, p]);
+      if (narrState.lastWav && narrState.lastKey === key) return narrState.lastWav;
+      const q = await fetch(NARR_ENGINE + '/audio_query?speaker=' + p.speaker + '&text=' + encodeURIComponent(text), { method: 'POST' });
+      if (!q.ok) throw new Error('読み方の作成に失敗しました（' + q.status + '）');
+      const query = await q.json();
+      query.speedScale = p.speed; query.pitchScale = p.pitch; query.intonationScale = p.into;
+      query.pauseLengthScale = p.pause;
+      const w = await fetch(NARR_ENGINE + '/synthesis?speaker=' + p.speaker, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query),
+      });
+      if (!w.ok) throw new Error('音声の作成に失敗しました（' + w.status + '）');
+      narrState.lastWav = await w.blob(); narrState.lastKey = key;
+      return narrState.lastWav;
+    }
+
+    async function narrPlay() {
+      const text = document.getElementById('narr-input').value.trim();
+      if (!text) { narrStatus('読み上げる文を入力してください', true); return; }
+      if (!narrState.current) narrSelect(narrState.chars[0].id);
+      const btn = document.getElementById('narr-play');
+      btn.disabled = true; narrStatus('声を作っています…');
+      try {
+        const wav = await narrSynthesize(text);
+        const a = document.getElementById('narr-audio');
+        if (a.src) URL.revokeObjectURL(a.src);
+        a.src = URL.createObjectURL(wav);
+        await a.play();
+        narrStatus(narrState.current.name + '（VOICEVOX:' + narrState.current.voice + '）');
+      } catch (err) {
+        narrStatus('読み上げできませんでした：' + err.message + '（VOICEVOX が起動しているか確認してください）', true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function narrDownload() {
+      const text = document.getElementById('narr-input').value.trim();
+      if (!text) { narrStatus('読み上げる文を入力してください', true); return; }
+      try {
+        const wav = await narrSynthesize(text);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(wav);
+        a.download = '伊予弁_' + narrState.current.name + '.wav';
+        a.click();
+        setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+      } catch (err) {
+        narrStatus('保存できませんでした：' + err.message, true);
+      }
+    }
+
+    function narrSaveChar() {
+      const name = document.getElementById('narr-new-name').value.trim();
+      const sel  = document.getElementById('narr-new-voice');
+      if (!name)      { narrStatus('キャラの名前を入力してください', true); return; }
+      if (!sel.value) { narrStatus('声を選んでください（VOICEVOX の起動が必要です）', true); return; }
+      const p = narrParams();
+      const c = { id: 'my-' + Date.now(), name: name, desc: document.getElementById('narr-new-desc').value.trim() || '自作キャラ',
+        voice: sel.options[sel.selectedIndex].textContent, speaker: Number(sel.value),
+        speed: p.speed, pitch: p.pitch, into: p.into, pause: p.pause, custom: true };
+      const list = narrCustomChars(); list.push(c);
+      localStorage.setItem('narrChars', JSON.stringify(list));
+      narrRenderChars(); narrSelect(c.id);
+      narrStatus('「' + name + '」を保存しました');
+    }
+
+    function narrDeleteChar() {
+      const c = narrState.current;
+      if (!c || !c.custom) { narrStatus('消せるのは自作キャラだけです', true); return; }
+      localStorage.setItem('narrChars', JSON.stringify(narrCustomChars().filter(function(x) { return x.id !== c.id; })));
+      narrState.current = null; narrRenderChars(); narrSelect(narrState.chars[0].id);
+      narrStatus('「' + c.name + '」を消しました');
+    }
+
+    // 変換モードの結果をナレーターへ渡す
+    function narrFromConvert() {
+      if (!convertState) return;
+      document.getElementById('narr-input').value = composeConvertedText();
+      switchTab('narrator');
     }
   </script>
 </body>
