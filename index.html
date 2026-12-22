@@ -1029,7 +1029,11 @@
   </footer>
 
   <!-- Supabase JS SDK（UMD版）→ window.supabase.createClient() が使える -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <!-- 版を固定し、integrity（SRI）で中身を確かめる。CDN 側で書き換えられたら読み込まれない。
+       版を上げるときは同じ URL のファイルの sha384 を計算し直して integrity も替える -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+          integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"
+          crossorigin="anonymous"></script>
 
   <script>
     // ════════════════════════════════════════════════════════
