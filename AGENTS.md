@@ -14,12 +14,15 @@ npm 依存は持たない（ADR 0002）。
 index.html        メイン画面（HTML/CSS/JS を 1 ファイルに持つ）
 admin.html        管理ダッシュボード（/api/admin の集計を表示）
 api/              Vercel サーバーレス関数（CommonJS）。_ 始まりは共有ヘルパー
-  _auth.js        ACCESS_CODE / Supabase Bearer の 2 系統認証（ADR 0001）
+  _auth.js        アクセスコード / Supabase Bearer の 2 系統認証と契約（is_active）の確認（ADR 0001）
+  _limits.js      有料 API の入力の上限・1 日の回数上限・利用者に返すエラー文
   _dialect.js     対象方言の定義とプロンプト共通ルール（ADR 0003）
   _log.js         usage_logs への利用ログ記録
 scripts/          開発用スクリプト（ADR 道具・リンク作成）
 scripts/checks/   陳腐化を落とす検査テスト（node --test）
 docs/adr/         設計判断（ADR）と、やらなかったことの台帳
+docs/sql/         人間が Supabase に適用する SQL（回数上限の台帳・契約の列）
+vercel.json       全ページのセキュリティヘッダー（CSP など）
 .agents/          エージェント向けルールとスキルの実体（.claude/ からリンク）
 .claude/          Claude Code の設定とフック
 ```
@@ -40,6 +43,8 @@ docs/adr/         設計判断（ADR）と、やらなかったことの台帳
 - 設計判断: `docs/adr/`（索引は `docs/adr/index.md`、運用ルールは `docs/adr/README.md`）
 - 決定済みで未実装・未検証のもの: `docs/adr/未対応実装/`
 - 開発フロー: `.agents/skills/development-orchestrator/SKILL.md`
-- 環境変数（Vercel に設定、リポジトリには置かない）: `ANTHROPIC_API_KEY` / `ACCESS_CODE` /
-  `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
-- Supabase のテーブル・RLS・RPC の定義はリポジトリの外（Supabase ダッシュボード）にある
+- 環境変数（Vercel に設定、リポジトリには置かない）: `ANTHROPIC_API_KEY` / `ACCESS_CODES`（`ラベル:コード,...`）/
+  `ACCESS_CODE`（従来の 1 つだけのコード）/ `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` /
+  `ALLOW_SIGNUP`（`true` で新規登録の画面を出す）/ `API_DAILY_LIMIT_USER` / `API_DAILY_LIMIT_CODE` / `API_DAILY_LIMIT_FAIL`
+- Supabase のテーブル・RLS・RPC の定義はリポジトリの外（Supabase ダッシュボード）にある。
+  このリポジトリから足したものの SQL は `docs/sql/` に置く（適用は人間）
