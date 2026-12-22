@@ -6,6 +6,7 @@ const { logUsage }   = require('./_log');
 const { TARGET_REGION, purityRule, jsonOnlyRule } = require('./_dialect'); // 対象地域と共通ルールを読み込む
 const { publicEntry } = require('./_vocab');                                  // 画面に返す語の形（研修と同じ）
 const { loadPublishedEntries, loadBroadcastExamples, findByWord, vocabRule } = require('./_dictionary'); // 辞書（ADR 0004）
+const { MAX, bodyOf, checkText, enforceQuota, failUpstream, failInternal } = require('./_limits');       // 入力の確認・回数上限・返すエラー文
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -15,19 +16,27 @@ module.exports = async function handler(req, res) {
   // ── 認証 ──────────────────────────────────────────────────
   const auth = await verifyAuth(req);
   if (!auth.ok) {
-    return res.status(401).json({ error: 'アクセスコードが正しくないか、ログインが必要です' });
+    return res.status(auth.status).json({ error: auth.error });
   }
 
-  const { dialect, region } = req.body;
-
-  if (!dialect || !dialect.trim()) {
-    return res.status(400).json({ error: '方言または単語を入力してください' });
-  }
+  // ── 入力の確認（文字列か・長さの上限） ─────────────────────
+  const body = bodyOf(req);
+  const dialectIn = checkText(body.dialect, { label: '調べる言葉', max: MAX.lookupWord, required: true, emptyError: '方言または単語を入力してください' });
+  const regionIn  = checkText(body.region,  { label: '地域', max: MAX.region });
+  const bad = [dialectIn, regionIn].find((r) => !r.ok);
+  if (bad) return res.status(400).json({ error: bad.error });
+  const dialect = dialectIn.value;
+  const region  = regionIn.value;
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'サーバー設定エラー：ANTHROPIC_API_KEY が設定されていません' });
+    console.error('[lookup] ANTHROPIC_API_KEY が設定されていません');
+    return res.status(500).json({ error: 'サーバーの設定に問題があります。管理者にお問い合わせください。' });
   }
+
+  // ── 1 日の回数上限（有料 API を呼ぶ直前に数える） ───────────
+  const quota = await enforceQuota(req, auth);
+  if (!quota.ok) return res.status(quota.status).json({ error: quota.error });
 
   // ── 辞書との照合 ───────────────────────────────────────────
   // 辞書（公開済みの語）にあれば、資料の意味を正としてモデルに渡し、画面にも資料と放送の用例を返す
@@ -87,10 +96,7 @@ ${jsonOnlyRule()}
     });
 
     if (!anthropicRes.ok) {
-      const errData = await anthropicRes.json().catch(() => ({}));
-      return res.status(anthropicRes.status).json({
-        error: errData.error?.message || `Anthropic APIエラー: ${anthropicRes.status}`,
-      });
+      return failUpstream(res, 'lookup', anthropicRes);   // 詳細はログにだけ残し、502 と固定の文を返す
     }
 
     const data    = await anthropicRes.json();
@@ -119,6 +125,6 @@ ${jsonOnlyRule()}
     return res.status(200).json(result);
 
   } catch (err) {
-    return res.status(500).json({ error: 'サーバーエラー：' + err.message });
+    return failInternal(res, 'lookup', err);             // 内部のエラー文は返さない
   }
 };

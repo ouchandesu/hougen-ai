@@ -8,6 +8,7 @@ const { TARGET_REGION, purityRule, jsonOnlyRule } = require('./_dialect'); // �
 const { CHOICE_KINDS, normalizeChoiceQuestion } = require('./_normalize');  // 2択の出題を応答の形へ整える
 const { publicEntry, findEntry, pickEntry } = require('./_vocab');          // 語の選び方と画面に返す形
 const { loadPublishedEntries, vocabRule } = require('./_dictionary');       // 辞書の読み出しと資料を正とする指示
+const { MAX, bodyOf, checkText, checkId, checkIdList, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -17,10 +18,26 @@ module.exports = async function handler(req, res) {
   // ── 認証 ──────────────────────────────────────────────────
   const auth = await verifyAuth(req);
   if (!auth.ok) {
-    return res.status(401).json({ error: 'アクセスコードが正しくないか、ログインが必要です' });
+    return res.status(auth.status).json({ error: auth.error });
   }
 
-  const { action, region, usedIds, vocabId, word, question, userAnswer, kind } = req.body;
+  // ── 入力の確認（文字列か・長さの上限）。採点の必須項目は grade の分岐で見る ──────
+  const body = bodyOf(req);
+  const inputs = {
+    action:     checkText(body.action,     { label: 'アクション', max: MAX.quizAction }),
+    kind:       checkText(body.kind,       { label: '出題の種類', max: MAX.quizKind }),
+    region:     checkText(body.region,     { label: '地域', max: MAX.region }),
+    word:       checkText(body.word,       { label: '方言', max: MAX.quizWord }),
+    question:   checkText(body.question,   { label: '問い', max: MAX.quizQuestion }),
+    userAnswer: checkText(body.userAnswer, { label: '回答', max: MAX.quizAnswer }),
+    vocabId:    checkId(body.vocabId, '語の id'),
+    usedIds:    checkIdList(body.usedIds, '出題済みの語'),
+  };
+  const bad = Object.values(inputs).find((r) => !r.ok);
+  if (bad) return res.status(400).json({ error: bad.error });
+  const { action, kind, region, word, question, userAnswer, vocabId, usedIds } =
+    Object.fromEntries(Object.entries(inputs).map(([k, r]) => [k, r.value]));
+
   const { entries } = await loadPublishedEntries();   // 公開済みの語（Supabase が使えなければ予備の一覧）
 
   // ── 記述式の出題：辞書から語を選んで返すだけ（モデルは呼ばない） ──────
@@ -42,7 +59,8 @@ module.exports = async function handler(req, res) {
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'サーバー設定エラー：ANTHROPIC_API_KEY が設定されていません' });
+    console.error('[quiz] ANTHROPIC_API_KEY が設定されていません');
+    return res.status(500).json({ error: 'サーバーの設定に問題があります。管理者にお問い合わせください。' });
   }
 
   // ── アクション分岐 ─────────────────────────────────────────
@@ -52,7 +70,7 @@ module.exports = async function handler(req, res) {
 
   if (action === 'generate_choice') {
     if (!CHOICE_KINDS.includes(kind)) {
-      return res.status(400).json({ error: `不明な出題の種類: ${kind}` });
+      return res.status(400).json({ error: '不明な出題の種類です' });
     }
 
     // 種類ごとに「何を選ばせるか」だけが違う。正解と誤答は分けて出させ、並べ替えは _normalize.js で行う
@@ -103,7 +121,7 @@ ${jsonOnlyRule()}
 }`;
 
   } else if (action === 'grade') {
-    if (!word || !userAnswer) {
+    if (!word.trim() || !userAnswer.trim()) {
       return res.status(400).json({ error: '採点に必要なパラメータが不足しています（word / userAnswer）' });
     }
     entry = findEntry(vocabId, entries);   // 辞書に無い id（非公開にした語など）は、資料の情報なしで採点する
@@ -134,8 +152,12 @@ ${jsonOnlyRule()}
 }`;
 
   } else {
-    return res.status(400).json({ error: `不明なアクション: ${action}` });
+    return res.status(400).json({ error: '不明なアクションです' });
   }
+
+  // ── 1 日の回数上限（有料 API を呼ぶ直前に数える。モデルを呼ばない generate は数えない） ──
+  const quota = await enforceQuota(req, auth);
+  if (!quota.ok) return res.status(quota.status).json({ error: quota.error });
 
   // ── Anthropic API 呼び出し ─────────────────────────────────
   try {
@@ -154,10 +176,7 @@ ${jsonOnlyRule()}
     });
 
     if (!anthropicRes.ok) {
-      const errData = await anthropicRes.json().catch(() => ({}));
-      return res.status(anthropicRes.status).json({
-        error: errData.error?.message || `Anthropic APIエラー: ${anthropicRes.status}`,
-      });
+      return failUpstream(res, 'quiz', anthropicRes);   // 詳細はログにだけ残し、502 と固定の文を返す
     }
 
     const data    = await anthropicRes.json();
@@ -194,6 +213,6 @@ ${jsonOnlyRule()}
     return res.status(200).json(result);
 
   } catch (err) {
-    return res.status(500).json({ error: 'サーバーエラー：' + err.message });
+    return failInternal(res, 'quiz', err);             // 内部のエラー文は返さない
   }
 };

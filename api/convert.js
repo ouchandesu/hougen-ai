@@ -6,6 +6,7 @@ const { logUsage }   = require('./_log');    // 利用ログ記録ユーティ�
 const { TARGET_REGION, normalizeLevel, naturalnessRule, levelRule, purityRule, jsonOnlyRule } = require('./_dialect'); // 対象地域と共通ルールを読み込む
 const { normalizeConvert } = require('./_normalize'); // モデル出力を応答の形へ整える
 const { loadConvertExamples, pickSimilar, examplesRule } = require('./_examples'); // 放送の用例（実際に話された伊予弁）
+const { MAX, bodyOf, checkText, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {                                    // POST以外は受け付けない
@@ -15,20 +16,27 @@ module.exports = async function handler(req, res) {
   // ── 認証 ──────────────────────────────────────────────────
   const auth = await verifyAuth(req);                            // トークン or アクセスコードを検証する
   if (!auth.ok) {                                                 // 認証NGの場合
-    return res.status(401).json({ error: 'アクセスコードが正しくないか、ログインが必要です' }); // 401を返す
+    return res.status(auth.status).json({ error: auth.error });   // 401 / 403 / 429 を返す
   }
 
-  const { text } = req.body;                                     // 変換したい標準語の文章を取り出す
-  const level = normalizeLevel(req.body.level);                  // 方言の濃さ（未知の値は normal）
-
-  if (!text || !text.trim()) {                                   // 未入力チェック
-    return res.status(400).json({ error: '標準語の文章を入力してください' }); // 400を返す
-  }
+  // ── 入力の確認（文字列か・長さの上限） ─────────────────────
+  const body = bodyOf(req);
+  const textIn  = checkText(body.text,  { label: '標準語の文章', max: MAX.convertText, required: true, emptyError: '標準語の文章を入力してください' });
+  const levelIn = checkText(body.level, { label: '方言の濃さ', max: MAX.convertLevel });
+  const bad = [textIn, levelIn].find((r) => !r.ok);
+  if (bad) return res.status(400).json({ error: bad.error });     // 400を返す
+  const text  = textIn.value;                                    // 変換したい標準語の文章
+  const level = normalizeLevel(levelIn.value);                   // 方言の濃さ（未知の値は normal）
 
   const apiKey = process.env.ANTHROPIC_API_KEY;                  // サーバー側のAPIキーを取得する
   if (!apiKey) {                                                 // キー未設定の場合
-    return res.status(500).json({ error: 'サーバー設定エラー：ANTHROPIC_API_KEY が設定されていません' }); // 500を返す
+    console.error('[convert] ANTHROPIC_API_KEY が設定されていません');
+    return res.status(500).json({ error: 'サーバーの設定に問題があります。管理者にお問い合わせください。' }); // 500を返す
   }
+
+  // ── 1 日の回数上限（有料 API を呼ぶ直前に数える） ───────────
+  const quota = await enforceQuota(req, auth);
+  if (!quota.ok) return res.status(quota.status).json({ error: quota.error }); // 429を返す
 
   // ── プロンプト構築 ─────────────────────────────────────────
   // 標準語→対象方言への変換指示文
@@ -84,10 +92,7 @@ segments の作り方：
     });
 
     if (!anthropicRes.ok) {                                        // API側エラー時
-      const errData = await anthropicRes.json().catch(() => ({}));  // エラーJSONを試行取得する
-      return res.status(anthropicRes.status).json({
-        error: errData.error?.message || `Anthropic APIエラー: ${anthropicRes.status}`,
-      });
+      return failUpstream(res, 'convert', anthropicRes);          // 詳細はログにだけ残し、502 と固定の文を返す
     }
 
     const data    = await anthropicRes.json();                    // レスポンスJSONを取得する
@@ -117,6 +122,6 @@ segments の作り方：
     return res.status(200).json(result);                          // 変換結果を返す
 
   } catch (err) {
-    return res.status(500).json({ error: 'サーバーエラー：' + err.message }); // 予期せぬ例外を500で返す
+    return failInternal(res, 'convert', err);                     // 予期せぬ例外を500で返す（内部のエラー文は返さない）
   }
 };
