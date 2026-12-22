@@ -684,7 +684,7 @@
       <div id="auth-signup-form" style="display:none">
         <label class="field-label" for="auth-signup-email">メールアドレス</label>
         <input type="email"    id="auth-signup-email"    class="auth-input" placeholder="example@example.com" autocomplete="email" />
-        <label class="field-label" for="auth-signup-password">パスワード（6文字以上）</label>
+        <label class="field-label" for="auth-signup-password">パスワード（10文字以上）</label>
         <input type="password" id="auth-signup-password" class="auth-input" placeholder="パスワード" autocomplete="new-password"
                onkeydown="if(event.key==='Enter' && !event.isComposing) doSignup()" />
         <button id="auth-signup-btn" class="auth-submit-btn" onclick="doSignup()">新規登録</button>
@@ -1169,7 +1169,7 @@
       const email    = document.getElementById('auth-signup-email').value.trim();
       const password = document.getElementById('auth-signup-password').value;
       if (!email || !password)    { showAuthMsg('error', 'メールアドレスとパスワードを入力してください。'); return; }
-      if (password.length < 6)    { showAuthMsg('error', 'パスワードは6文字以上にしてください。'); return; }
+      if (password.length < 10)   { showAuthMsg('error', 'パスワードは10文字以上にしてください。'); return; }
 
       setAuthLoading(true, 'auth-signup-btn');
       const { error } = await sbClient.auth.signUp({ email, password });
