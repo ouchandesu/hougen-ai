@@ -5,6 +5,7 @@ const { verifyAuth } = require('./_auth');   // 認証ユーティリティを�
 const { logUsage }   = require('./_log');    // 利用ログ記録ユーティリティを読み込む
 const { TARGET_REGION, normalizeLevel, naturalnessRule, levelRule, purityRule, jsonOnlyRule } = require('./_dialect'); // 対象地域と共通ルールを読み込む
 const { normalizeConvert } = require('./_normalize'); // モデル出力を応答の形へ整える
+const { loadConvertExamples, pickSimilar, examplesRule } = require('./_examples'); // 放送の用例（実際に話された伊予弁）
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {                                    // POST以外は受け付けない
@@ -34,6 +35,8 @@ module.exports = async function handler(req, res) {
   // 共通ルール（自然さの優先・方言の濃さ・純度管理・出力形式）は _dialect.js に集約している
   // segments は利用者が箇所ごとに伊予弁／標準語を選び直すための区切り（index.html が組み立て直す）
   const R = TARGET_REGION;
+  const examples = pickSimilar(await loadConvertExamples(), text.trim(), 5); // 入力に近い放送の用例（無ければ空）
+  const examplesBlock = examplesRule(examples, R);
   const prompt = `あなたは${R.prefecture}の${R.dialect}に精通した方言翻訳アシスタントです。
 以下の標準語の文章を${R.dialect}に変換してください。
 
@@ -42,6 +45,8 @@ ${naturalnessRule()}
 ${levelRule(level)}
 
 ${purityRule()}
+
+${examplesBlock}
 
 ${jsonOnlyRule()}
 
@@ -86,7 +91,7 @@ segments の作り方：
     }
 
     const data    = await anthropicRes.json();                    // レスポンスJSONを取得する
-    const rawText = data.content?.[0]?.text || '';                // 生成テキストを取り出す
+    const rawText = (data.content || []).find((b) => b.type === 'text')?.text || ''; // 生成テキストを取り出す（考える機能が先に thinking を返すモデルでも動くよう text の塊を探す）
 
     let cleaned = rawText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim(); // コードブロック記号を除去する
     if (!cleaned.startsWith('{')) {                               // 先頭が { でない場合
