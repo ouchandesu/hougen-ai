@@ -17,6 +17,7 @@ api/              Vercel サーバーレス関数（CommonJS）。_ 始まりは
   _auth.js        アクセスコード / Supabase Bearer の 2 系統認証と契約（is_active）の確認（ADR 0001）
   _limits.js      有料 API の入力の上限・1 日の回数上限・利用者に返すエラー文
   _dialect.js     対象方言の定義とプロンプト共通ルール（ADR 0003）
+  _character.js   キャラクターの話し方（一人称・口ぐせ・性格）を変換のプロンプトへデータとして添える
   _log.js         usage_logs への利用ログ記録
 scripts/          開発用スクリプト（ADR 道具・リンク作成）
 scripts/checks/   陳腐化を落とす検査テスト（node --test）

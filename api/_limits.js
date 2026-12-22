@@ -6,6 +6,9 @@
 const MAX = {
   convertText:  500,  // 変換する標準語の文章
   convertLevel: 20,   // 方言の濃さ（normal など）
+  charFirstPerson: 10, // キャラの一人称（わし・うち など）
+  charCatchphrase: 40, // キャラの口ぐせ・語尾
+  charPersonality: 80, // キャラの性格・話し方
   lookupWord:   200,  // 調べる言葉
   region:       50,   // 地域名（利用ログに残るだけ）
   quizAction:   30,   // generate / generate_choice / grade
@@ -75,6 +78,27 @@ function checkIdList(value, label) {
     }
   }
   return { ok: true, value };
+}
+
+// キャラクターの話し方（変換の任意入力）。未指定は value: null
+// オブジェクト以外・文字列でない項目・長すぎる項目は 400 にする。知らないキーは読まずに捨てる
+// 中身はプロンプトに「データ」として入るので、ここでは形と長さだけを確かめる（指示の混入への備えは _character.js）
+function checkCharacter(value) {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'キャラクターの形式が正しくありません' };
+  const fields = [
+    ['level',       { label: 'キャラの方言の濃さ', max: MAX.convertLevel }],
+    ['firstPerson', { label: 'キャラの一人称',     max: MAX.charFirstPerson }],
+    ['catchphrase', { label: 'キャラの口ぐせ',     max: MAX.charCatchphrase }],
+    ['personality', { label: 'キャラの性格・話し方', max: MAX.charPersonality }],
+  ];
+  const out = {};
+  for (const [key, opts] of fields) {
+    const r = checkText(value[key], opts);
+    if (!r.ok) return r;
+    out[key] = r.value.trim();
+  }
+  return { ok: true, value: out };
 }
 
 // ── 1 日の回数上限 ─────────────────────────────────────────
@@ -168,7 +192,7 @@ function failInternal(res, where, err) {
 
 module.exports = {
   MAX, MESSAGES, DEFAULT_LIMITS,
-  bodyOf, checkText, checkId, checkIdList,
+  bodyOf, checkText, checkId, checkIdList, checkCharacter,
   clientIp, quotaKey, limitFrom, dailyLimit, bumpQuota, enforceQuota,
   failUpstream, failInternal,
 };

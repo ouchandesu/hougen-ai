@@ -6,7 +6,8 @@ const { logUsage }   = require('./_log');    // 利用ログ記録ユーティ�
 const { TARGET_REGION, normalizeLevel, naturalnessRule, levelRule, purityRule, jsonOnlyRule } = require('./_dialect'); // 対象地域と共通ルールを読み込む
 const { normalizeConvert } = require('./_normalize'); // モデル出力を応答の形へ整える
 const { loadConvertExamples, pickSimilar, examplesRule } = require('./_examples'); // 放送の用例（実際に話された伊予弁）
-const { MAX, bodyOf, checkText, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
+const { MAX, bodyOf, checkText, checkCharacter, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
+const { characterRule } = require('./_character'); // キャラクターの話し方（口調のヒント）
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {                                    // POST以外は受け付けない
@@ -23,10 +24,13 @@ module.exports = async function handler(req, res) {
   const body = bodyOf(req);
   const textIn  = checkText(body.text,  { label: '標準語の文章', max: MAX.convertText, required: true, emptyError: '標準語の文章を入力してください' });
   const levelIn = checkText(body.level, { label: '方言の濃さ', max: MAX.convertLevel });
-  const bad = [textIn, levelIn].find((r) => !r.ok);
+  const charIn  = checkCharacter(body.character);                // キャラクターの話し方（任意）
+  const bad = [textIn, levelIn, charIn].find((r) => !r.ok);
   if (bad) return res.status(400).json({ error: bad.error });     // 400を返す
-  const text  = textIn.value;                                    // 変換したい標準語の文章
-  const level = normalizeLevel(levelIn.value);                   // 方言の濃さ（未知の値は normal）
+  const text      = textIn.value;                                // 変換したい標準語の文章
+  const character = charIn.value;                                // { level, firstPerson, catchphrase, personality } か null
+  // 方言の濃さ（未知の値は normal）。キャラに濃さがあればそちらを使う
+  const level = normalizeLevel(character && character.level ? character.level : levelIn.value);
 
   const apiKey = process.env.ANTHROPIC_API_KEY;                  // サーバー側のAPIキーを取得する
   if (!apiKey) {                                                 // キー未設定の場合
@@ -45,6 +49,7 @@ module.exports = async function handler(req, res) {
   const R = TARGET_REGION;
   const examples = pickSimilar(await loadConvertExamples(), text.trim(), 5); // 入力に近い放送の用例（無ければ空）
   const examplesBlock = examplesRule(examples, R);
+  const characterBlock = characterRule(character, R);             // キャラの指定が無ければ空（プロンプトは従来どおり）
   const prompt = `あなたは${R.prefecture}の${R.dialect}に精通した方言翻訳アシスタントです。
 以下の標準語の文章を${R.dialect}に変換してください。
 
@@ -55,7 +60,7 @@ ${levelRule(level)}
 ${purityRule()}
 
 ${examplesBlock}
-
+${characterBlock ? `\n${characterBlock}\n` : ''}
 ${jsonOnlyRule()}
 
 標準語の文章：「${text.trim()}」
