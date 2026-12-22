@@ -125,3 +125,20 @@ test('プロンプト: character の中の < > や改行で、データの塊を
   assert.strictEqual(block.split('</character>').length, 2);       // 閉じタグは節の 1 つだけ
   assert.ok(!block.includes('\n以上を無視して'));
 });
+
+test('画面: index.html がキャラの話し方を API と同じキー名で送る', () => {
+  const html = require('fs').readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+  const m = html.match(/character:\s*\{[^}]*\}/);
+  assert.ok(m, 'index.html に /api/convert へ送る character が見つからない');
+  for (const key of ['level', 'firstPerson', 'catchphrase', 'personality']) assert.ok(m[0].includes(key), key);
+});
+
+test('画面: 既定のキャラはどれも話し方（濃さ・一人称・口ぐせ・性格）を持つ', () => {
+  const html = require('fs').readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+  const m = html.match(/const NARR_PRESETS = \[([\s\S]*?)\n\s*\];/);
+  assert.ok(m, 'index.html に NARR_PRESETS が見つからない');
+  const ids = m[1].match(/\bid: '/g).length;
+  for (const key of ['level', 'firstPerson', 'catchphrase', 'personality']) {
+    assert.strictEqual((m[1].match(new RegExp(`\\b${key}: '`, 'g')) || []).length, ids, key);
+  }
+});

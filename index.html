@@ -637,7 +637,7 @@
     .narr-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
     .narr-status { font-size: 0.78rem; color: var(--gray-600); }
     .narr-status.ng { color: #b91c1c; }
-    #narr-input { width: 100%; min-height: 90px; font: inherit; padding: 12px; border: 1px solid var(--gray-200); border-radius: 3px; background: var(--gray-100); }
+    #narr-input, #narr-std-input { width: 100%; min-height: 90px; font: inherit; padding: 12px; border: 1px solid var(--gray-200); border-radius: 3px; background: var(--gray-100); }
     .narr-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .narr-custom input, .narr-custom select { font: inherit; padding: 6px 8px; border: 1px solid var(--gray-200); border-radius: 3px; }
   </style>
@@ -996,6 +996,13 @@
           <div class="narr-slider"><label>間の長さ <span id="narr-pause-v"></span></label><input type="range" id="narr-pause" min="0" max="2" step="0.01" oninput="narrSlider()"></div>
         </div>
 
+        <label class="field-label" for="narr-std-input">標準語から、キャラの話し方で伊予弁にする</label>
+        <textarea id="narr-std-input" maxlength="500" placeholder="標準語の文を入力（例：私は今日、松山の商店街を歩いてきました）"></textarea>
+        <div class="narr-row">
+          <button id="narr-convert-btn" class="sample-btn" onclick="narrConvert()">キャラの話し方で伊予弁にする</button>
+          <span class="convert-hint" id="narr-style-hint"></span>
+        </div>
+
         <label class="field-label" for="narr-input">読み上げる伊予弁</label>
         <textarea id="narr-input" placeholder="伊予弁の文を入力（変換モードの結果から「この文を読み上げる」でも入ります）"></textarea>
         <div class="narr-row">
@@ -1012,8 +1019,17 @@
           <input id="narr-new-name" placeholder="キャラの名前（例：みかんおじさん）">
           <select id="narr-new-voice"><option value="">声を選ぶ（VOICEVOX 起動後に出ます）</option></select>
           <input id="narr-new-desc" placeholder="ひとこと説明（例：のんびり話す農家のおじさん）" style="grid-column: 1 / -1">
+          <select id="narr-new-level">                              <!-- api/_dialect.js の CONVERT_LEVELS と同じ値 -->
+            <option value="light">方言の濃さ：軽め（語尾・文末だけ）</option>
+            <option value="normal" selected>方言の濃さ：ふつう</option>
+            <option value="strong">方言の濃さ：濃いめ（語彙も言い換える）</option>
+          </select>
+          <input id="narr-new-first" maxlength="10" placeholder="一人称（例：わし・うち・私・ぼく）">
+          <input id="narr-new-catch" maxlength="40" placeholder="口ぐせ・語尾（例：〜じゃけん）※合う文にだけ使います">
+          <input id="narr-new-persona" maxlength="80" placeholder="性格・話し方（例：のんびり、やさしい）">
         </div>
-        <div class="convert-hint">上の「声の調整」の値がそのまま保存されます。保存したキャラはこの端末に残ります。</div>
+        <div class="convert-hint">上の「声の調整」の値がそのまま保存されます。保存したキャラはこの端末に残ります。
+          話し方（濃さ・一人称・口ぐせ・性格）は「キャラの話し方で伊予弁にする」で使います。口ぐせは、伊予弁として自然に合う文にだけ入ります。</div>
         <div class="narr-row">
           <button class="sample-btn" onclick="narrSaveChar()">このキャラを保存</button>
           <button class="sample-btn" onclick="narrDeleteChar()">選択中の自作キャラを消す</button>
@@ -2081,13 +2097,20 @@
     const NARR_ENGINE = NARR_ENGINE_ALLOWED.indexOf(localStorage.getItem('narrEngine')) !== -1
       ? localStorage.getItem('narrEngine') : NARR_ENGINE_ALLOWED[0];
     // 既定のキャラクター。南海放送の要望（ナレーター・低くゆっくり・読み聞かせ）に合わせた初期値
+    // level / firstPerson / catchphrase / personality は話し方（/api/convert の character。上限は api/_limits.js の MAX と揃える）
     const NARR_PRESETS = [
-      { id: 'narrator', name: 'ナレーター',       desc: 'はっきり読むアナウンス声', voice: 'No.7（アナウンス）', speaker: 30, speed: 1.0,  pitch: 0,     into: 1.0, pause: 1.0 },
-      { id: 'low-slow', name: '低くゆっくり',     desc: '落ち着いた低い声でゆっくり', voice: '青山龍星',          speaker: 13, speed: 0.82, pitch: -0.06, into: 0.9, pause: 1.3 },
-      { id: 'story',    name: '読み聞かせ',       desc: 'やわらかく、間を長めに',   voice: '冥鳴ひまり',        speaker: 14, speed: 0.88, pitch: 0,     into: 1.15, pause: 1.5 },
-      { id: 'grandpa',  name: 'おじいちゃん',     desc: '年配の地元の人のイメージ', voice: 'ちび式じい',        speaker: 42, speed: 0.9,  pitch: 0,     into: 1.0, pause: 1.2 },
-      { id: 'guide',    name: '元気な案内役',     desc: '明るく速め、抑揚強め',     voice: '四国めたん',        speaker: 2,  speed: 1.05, pitch: 0,     into: 1.3, pause: 0.9 },
+      { id: 'narrator', name: 'ナレーター',       desc: 'はっきり読むアナウンス声', voice: 'No.7（アナウンス）', speaker: 30, speed: 1.0,  pitch: 0,     into: 1.0, pause: 1.0,
+        level: 'normal', firstPerson: '私',   catchphrase: '', personality: '落ち着いて正確に' },
+      { id: 'low-slow', name: '低くゆっくり',     desc: '落ち着いた低い声でゆっくり', voice: '青山龍星',          speaker: 13, speed: 0.82, pitch: -0.06, into: 0.9, pause: 1.3,
+        level: 'normal', firstPerson: '私',   catchphrase: '', personality: '落ち着いて、穏やかに語る' },
+      { id: 'story',    name: '読み聞かせ',       desc: 'やわらかく、間を長めに',   voice: '冥鳴ひまり',        speaker: 14, speed: 0.88, pitch: 0,     into: 1.15, pause: 1.5,
+        level: 'normal', firstPerson: '私',   catchphrase: '', personality: 'やさしく、語りかけるように' },
+      { id: 'grandpa',  name: 'おじいちゃん',     desc: '年配の地元の人のイメージ', voice: 'ちび式じい',        speaker: 42, speed: 0.9,  pitch: 0,     into: 1.0, pause: 1.2,
+        level: 'strong', firstPerson: 'わし', catchphrase: '', personality: 'のんびり、人なつっこい' },
+      { id: 'guide',    name: '元気な案内役',     desc: '明るく速め、抑揚強め',     voice: '四国めたん',        speaker: 2,  speed: 1.05, pitch: 0,     into: 1.3, pause: 0.9,
+        level: 'normal', firstPerson: '私',   catchphrase: '', personality: '明るく元気に、親しみやすく' },
     ];
+    const NARR_LEVEL_LABELS = { light: '軽め', normal: 'ふつう', strong: '濃いめ' };
     let narrState = { inited: false, chars: [], current: null, lastWav: null, lastKey: '' };
 
     function narrCustomChars() {
@@ -2130,8 +2153,26 @@
         b.onclick = function() { narrSelect(c.id); };
         const t = document.createElement('b'); t.textContent = c.name;
         const d = document.createElement('span'); d.textContent = c.desc + '（声：' + c.voice + '）';
-        b.appendChild(t); b.appendChild(d); box.appendChild(b);
+        const s = document.createElement('span'); s.textContent = narrStyleLabel(c);
+        b.appendChild(t); b.appendChild(d); b.appendChild(s); box.appendChild(b);
       });
+    }
+
+    // キャラの話し方。話し方を持たない古い自作キャラ（この機能より前に保存したもの）は、ふつう・指定なしとして扱う
+    function narrStyleOf(c) {
+      const str = function(v) { return typeof v === 'string' ? v.trim() : ''; };
+      return {
+        level:       NARR_LEVEL_LABELS[c.level] ? c.level : 'normal',
+        firstPerson: str(c.firstPerson),
+        catchphrase: str(c.catchphrase),
+        personality: str(c.personality),
+      };
+    }
+
+    function narrStyleLabel(c) {
+      const st = narrStyleOf(c);
+      return '話し方：' + NARR_LEVEL_LABELS[st.level] + (st.firstPerson ? '・' + st.firstPerson : '') +
+        (st.catchphrase ? '・' + st.catchphrase : '') + (st.personality ? '・' + st.personality : '');
     }
 
     function narrSelect(id) {
@@ -2144,6 +2185,7 @@
       document.getElementById('narr-pause').value = c.pause;
       narrSlider();
       narrRenderChars();
+      document.getElementById('narr-style-hint').textContent = c.name + 'の' + narrStyleLabel(c);
     }
 
     function narrSlider() {
@@ -2224,7 +2266,11 @@
       const p = narrParams();
       const c = { id: 'my-' + Date.now(), name: name, desc: document.getElementById('narr-new-desc').value.trim() || '自作キャラ',
         voice: sel.options[sel.selectedIndex].textContent, speaker: Number(sel.value),
-        speed: p.speed, pitch: p.pitch, into: p.into, pause: p.pause, custom: true };
+        speed: p.speed, pitch: p.pitch, into: p.into, pause: p.pause, custom: true,
+        level:       document.getElementById('narr-new-level').value,
+        firstPerson: document.getElementById('narr-new-first').value.trim(),
+        catchphrase: document.getElementById('narr-new-catch').value.trim(),
+        personality: document.getElementById('narr-new-persona').value.trim() };
       const list = narrCustomChars(); list.push(c);
       localStorage.setItem('narrChars', JSON.stringify(list));
       narrRenderChars(); narrSelect(c.id);
@@ -2237,6 +2283,43 @@
       localStorage.setItem('narrChars', JSON.stringify(narrCustomChars().filter(function(x) { return x.id !== c.id; })));
       narrState.current = null; narrRenderChars(); narrSelect(narrState.chars[0].id);
       narrStatus('「' + c.name + '」を消しました');
+    }
+
+    // 標準語を、選んだキャラの話し方（濃さ・一人称・口ぐせ・性格）で伊予弁にし、読み上げ欄へ入れる
+    // 応答は変換モードと同じ segments。ここでは箇所ごとの選び直しはせず、AI の第一候補（iyoben）でつなぐ
+    async function narrConvert() {
+      const text = document.getElementById('narr-std-input').value.trim();
+      if (!text)      { narrStatus('標準語の文を入力してください', true); return; }
+      if (!hasAuth()) { narrStatus('アクセスコードを入力するか、ログインしてください', true); return; }
+      if (!narrState.current) narrSelect(narrState.chars[0].id);
+      const c = narrState.current;
+      const st = narrStyleOf(c);
+      const btn = document.getElementById('narr-convert-btn');
+      btn.disabled = true; narrStatus(c.name + 'の話し方で伊予弁にしています…');
+      try {
+        const res = await fetch('/api/convert', {
+          method: 'POST',
+          headers: buildApiHeaders(),
+          body: JSON.stringify({
+            text,
+            level: st.level,
+            character: { level: st.level, firstPerson: st.firstPerson, catchphrase: st.catchphrase, personality: st.personality },
+            accessCode: getAccessCode(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'エラー: ' + res.status);
+        const segments = Array.isArray(data.segments) ? data.segments : [];
+        const out = segments.map(function(s) { return s.text !== undefined ? String(s.text) : String(s.iyoben || s.standard || ''); }).join('');
+        if (!out) throw new Error('変換結果が空でした');
+        document.getElementById('narr-input').value = out;     // textarea の value なので HTML として解釈されない
+        narrStatus(c.name + 'の話し方で伊予弁にしました。「▶ 読み上げる」で声にできます' +
+          (data.matchesInput === false ? '（AI の区切りが原文と一部異なります。原文と見比べてください）' : ''));
+      } catch (err) {
+        narrStatus('伊予弁にできませんでした：' + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     // 変換モードの結果をナレーターへ渡す
