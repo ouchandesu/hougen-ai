@@ -501,13 +501,14 @@
 
     function renderDashboard(data) {
       // ── サマリー ────────────────────────────────────
+      // 数値も文字列として扱い、HTML として解釈させない
       const total = data.total_this_month || 0;
       const users = data.active_users_this_month || 0;
 
       document.getElementById('stat-total').innerHTML =
-        total + '<span class="stat-unit">回</span>';
+        escapeHtml(String(total)) + '<span class="stat-unit">回</span>';
       document.getElementById('stat-users').innerHTML =
-        users + '<span class="stat-unit">人</span>';
+        escapeHtml(String(users)) + '<span class="stat-unit">人</span>';
 
       // ── 地域別バーチャート ───────────────────────────
       renderBarChart('region-bars', data.by_region || [], 'region', 'cnt');
@@ -541,10 +542,10 @@
               escapeHtml(u.email || '（メールなし）') +
               (u.is_admin ? '<span class="admin-badge">Admin</span>' : '') +
             '</td>' +
-            '<td class="date-text">' + fmtDate(u.created_at) + '</td>' +
+            '<td class="date-text">' + escapeHtml(fmtDate(u.created_at)) + '</td>' +
             '<td><span class="plan-badge">' + escapeHtml(u.plan || 'standard') + '</span></td>' +
             '<td>' + (u.last_used
-              ? '<span class="date-text">' + fmtDate(u.last_used) + '</span>'
+              ? '<span class="date-text">' + escapeHtml(fmtDate(u.last_used)) + '</span>'
               : '<span class="never-text">—</span>'
             ) + '</td>';
           tbody.appendChild(tr);
@@ -569,10 +570,10 @@
         return;
       }
       // 最大値を基準に棒の幅を計算する
-      const maxVal = Math.max.apply(null, items.map(function(r) { return r[countKey] || 0; }));
+      const maxVal = Math.max.apply(null, items.map(function(r) { return Number(r[countKey]) || 0; }));
       el.innerHTML = '';
       items.forEach(function(r) {
-        const cnt  = r[countKey] || 0;
+        const cnt  = Number(r[countKey]) || 0;   // 数値に揃える（棒の幅の style に文字列を入れない）
         const pct  = maxVal > 0 ? Math.round(cnt / maxVal * 100) : 0;
         const li   = document.createElement('li');
         li.className = 'bar-item';
