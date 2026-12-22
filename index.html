@@ -662,7 +662,8 @@
       <!-- ログイン / 新規登録タブ -->
       <div class="modal-tabs">
         <button class="modal-tab active" data-tab="login"  onclick="switchAuthTab('login')">ログイン</button>
-        <button class="modal-tab"        data-tab="signup" onclick="switchAuthTab('signup')">新規登録</button>
+        <!-- 新規登録は /api/config の allowSignup が true のときだけ出す（既定は招待制） -->
+        <button class="modal-tab"        data-tab="signup" id="auth-signup-tab" style="display:none" onclick="switchAuthTab('signup')">新規登録</button>
       </div>
 
       <!-- メッセージ（エラー / 成功） -->
@@ -1038,12 +1039,16 @@
     let sbClient  = null;  // Supabase クライアント（初期化後に設定）
     let sbSession = null;  // 現在のセッション
     let sbUser    = null;  // 現在のユーザー
+    let signupAllowed = false; // 新規登録の画面を出すか（/api/config の allowSignup）
 
     // /api/config を取得して Supabase を初期化する
     async function initSupabase() {
       try {
         const res = await fetch('/api/config');
         const cfg = await res.json();
+        signupAllowed = cfg.allowSignup === true;
+        const signupTab = document.getElementById('auth-signup-tab');
+        if (signupTab) signupTab.style.display = signupAllowed ? '' : 'none';
         // Supabase 未設定の場合（空値）はフォールバックモードのまま続行
         if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
           updateAuthUI();
@@ -1094,7 +1099,7 @@
       } else {
         // 未ログイン：ログイン/新規登録ボタン
         el.innerHTML =
-          '<button class="auth-btn" onclick="openAuthModal()">ログイン / 新規登録</button>';
+          '<button class="auth-btn" onclick="openAuthModal()">' + (signupAllowed ? 'ログイン / 新規登録' : 'ログイン') + '</button>';
         const note = document.getElementById('records-note');
         if (note) note.textContent = '※ 記録はこのブラウザにのみ保存されます（localStorage使用）。ログインするとクラウドに保存されます。';
         // クラウドバッジを削除する
@@ -1128,6 +1133,7 @@
 
     // ログイン / 新規登録タブを切り替える
     function switchAuthTab(tab) {
+      if (tab === 'signup' && !signupAllowed) tab = 'login';
       const isLogin = tab === 'login';
       document.getElementById('auth-login-form').style.display  = isLogin ? 'block' : 'none';
       document.getElementById('auth-signup-form').style.display = isLogin ? 'none'  : 'block';
@@ -1147,13 +1153,15 @@
       setAuthLoading(true, 'auth-login-btn');
       const { error } = await sbClient.auth.signInWithPassword({ email, password });
       setAuthLoading(false, 'auth-login-btn', 'ログイン');
-      if (error) { showAuthMsg('error', error.message); return; }
+      // 登録の有無が分からないよう、理由に関係なく同じ文にする（詳細は開発者ツールにだけ出す）
+      if (error) { console.warn('ログイン失敗:', error.message); showAuthMsg('error', 'メールアドレスまたはパスワードが正しくないか、まだ確認が済んでいません。'); return; }
       closeAuthModal();
     }
 
     // 新規登録実行
     async function doSignup() {
       if (!sbClient) { showAuthMsg('error', 'Supabase が設定されていません。'); return; }
+      if (!signupAllowed) { showAuthMsg('error', '新規登録は受け付けていません。管理者にお問い合わせください。'); return; }
       const email    = document.getElementById('auth-signup-email').value.trim();
       const password = document.getElementById('auth-signup-password').value;
       if (!email || !password)    { showAuthMsg('error', 'メールアドレスとパスワードを入力してください。'); return; }
@@ -1162,8 +1170,9 @@
       setAuthLoading(true, 'auth-signup-btn');
       const { error } = await sbClient.auth.signUp({ email, password });
       setAuthLoading(false, 'auth-signup-btn', '新規登録');
-      if (error) { showAuthMsg('error', error.message); return; }
-      showAuthMsg('success', '確認メールを送信しました。メール内のリンクをクリックするとログインできます。');
+      // 「登録済みのメール」などの理由は出さない（登録の有無が分かってしまう）
+      if (error) { console.warn('新規登録失敗:', error.message); showAuthMsg('error', '登録できませんでした。時間をおいてもう一度お試しいただくか、管理者にお問い合わせください。'); return; }
+      showAuthMsg('success', '受け付けました。確認メールが届いたら、メール内のリンクをクリックしてください。利用開始には管理者による有効化が必要です。');
     }
 
     // ログアウト実行
@@ -1986,6 +1995,7 @@
         const { data, error } = await sbClient
           .from('training_records')
           .select('id, created_at, region, question_count, correct_count')
+          .eq('user_id', sbUser.id)                    // 他人の行を見せないことを RLS だけに頼らない（DB-538）
           .order('created_at', { ascending: false })
           .limit(20);
         if (error || !data) return loadLocalRecords(); // Supabase失敗時はローカルにフォールバック
@@ -2018,9 +2028,9 @@
         item.className = 'record-item';
         item.innerHTML =
           '<div class="record-date">' + escapeHtml(String(r.date)) + '</div>' +
-          '<div class="record-info">'  + escapeHtml(r.region) + ' · ' + r.totalQuestions + '問</div>' +
-          '<div class="record-score">' + r.correctCount + '/' + r.totalQuestions +
-            '<span class="record-rate">' + r.score + '%</span></div>';
+          '<div class="record-info">'  + escapeHtml(r.region) + ' · ' + escapeHtml(String(r.totalQuestions)) + '問</div>' +
+          '<div class="record-score">' + escapeHtml(String(r.correctCount)) + '/' + escapeHtml(String(r.totalQuestions)) +
+            '<span class="record-rate">' + escapeHtml(String(r.score)) + '%</span></div>';
         el.appendChild(item);
       });
     }
@@ -2062,7 +2072,10 @@
     //  ナレーターモード：伊予弁を VOICEVOX の声で読む・キャラクターを作る
     //  VOICEVOX は利用者の PC で動かす（サーバーは通さない・費用なし）
     // ════════════════════════════════════════════════════════
-    const NARR_ENGINE = localStorage.getItem('narrEngine') || 'http://127.0.0.1:50021';
+    // 接続先は利用者の PC の VOICEVOX だけに限る（localStorage を書き換えられても外部へ文章を送らない。CSP の connect-src と揃える）
+    const NARR_ENGINE_ALLOWED = ['http://127.0.0.1:50021', 'http://localhost:50021'];
+    const NARR_ENGINE = NARR_ENGINE_ALLOWED.indexOf(localStorage.getItem('narrEngine')) !== -1
+      ? localStorage.getItem('narrEngine') : NARR_ENGINE_ALLOWED[0];
     // 既定のキャラクター。南海放送の要望（ナレーター・低くゆっくり・読み聞かせ）に合わせた初期値
     const NARR_PRESETS = [
       { id: 'narrator', name: 'ナレーター',       desc: 'はっきり読むアナウンス声', voice: 'No.7（アナウンス）', speaker: 30, speed: 1.0,  pitch: 0,     into: 1.0, pause: 1.0 },
