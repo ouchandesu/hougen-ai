@@ -3,6 +3,7 @@
 // フロント側の判定だけに頼らない設計
 
 const { verifyAdmin } = require('./_auth');
+const { failInternal } = require('./_limits'); // 内部のエラー文は返さず、ログにだけ残す
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -30,12 +31,13 @@ module.exports = async function handler(req, res) {
       body:    '{}', // 引数なし
     });
     if (!statsRes.ok) {
-      const err = await statsRes.json().catch(() => ({}));
-      return res.status(500).json({ error: err.message || '集計クエリに失敗しました' });
+      const detail = await statsRes.text().catch(() => '');
+      console.error(`[admin] get_admin_stats が失敗（${statsRes.status}）`, detail.slice(0, 300));
+      return res.status(500).json({ error: '集計クエリに失敗しました' });
     }
     const stats = await statsRes.json();
     return res.status(200).json(stats);
   } catch (err) {
-    return res.status(500).json({ error: 'サーバーエラー：' + err.message });
+    return failInternal(res, 'admin', err);
   }
 };

@@ -8,6 +8,7 @@
 // DELETE ?exampleId=123                  → 放送の用例の削除
 
 const { verifyAdmin } = require('./_auth');
+const { failInternal } = require('./_limits'); // 内部のエラー文は返さず、ログにだけ残す
 const { validateEntry, rowToEntry, entryToRow, clearCache } = require('./_dictionary');
 
 const STATUSES = ['draft', 'published'];
@@ -126,7 +127,7 @@ module.exports = async function handler(req, res) {
 
     return res.status(400).json({ error: `不明な操作: ${type}` });
   } catch (err) {
-    return res.status(500).json({ error: 'サーバーエラー：' + err.message });
+    return failInternal(res, 'dictionary', err);
   }
 };
 
