@@ -13,6 +13,8 @@ npm 依存は持たない（ADR 0002）。
 ```
 index.html        メイン画面（HTML/CSS/JS を 1 ファイルに持つ）
 admin.html        管理ダッシュボード（/api/admin の集計を表示）
+privacy.html      プライバシーポリシー（静的。JS なし）
+terms.html        利用規約（静的。JS なし）。どちらも index.html / admin.html のフッターと新規登録の同意欄から張る
 api/              Vercel サーバーレス関数（CommonJS）。_ 始まりは共有ヘルパー
   _auth.js        アクセスコード / Supabase Bearer の 2 系統認証と契約（is_active）の確認（ADR 0001）
   _limits.js      有料 API の入力の上限・1 日の回数上限・利用者に返すエラー文

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!-- プライバシーポリシー：静的なページ。JS は持たない。文面の元は運営者が承認した下書き（2026-12-23） -->
+<!-- data-pending の付いた要素は、まだ決まっていない値の仮置き。決まったら差し替え、台帳（docs/adr/未対応実装/フロントエンド.md）の行も消す -->
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>プライバシーポリシー — 伊予弁ナビ</title>
+  <style>
+    /* ── CSS変数（index.html と共通） ─────────────────── */
+    :root {
+      --black:    #0a0a0a;
+      --white:    #ffffff;
+      --gray-50:  #f7f7f7;
+      --gray-100: #efefef;
+      --gray-200: #e0e0e0;
+      --gray-400: #aaaaaa;
+      --gray-600: #666666;
+      --gray-800: #2a2a2a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial,
+                   'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      background: var(--gray-50);
+      color: var(--black);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── ヘッダー（index.html と同じ見た目） ───────────── */
+    header { background: var(--black); color: var(--white); text-align: center; padding: 44px 16px 40px; }
+    header .tagline  { font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gray-400); margin-bottom: 14px; }
+    header h1        { font-size: 2.6rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1; }
+    header h1 a      { color: inherit; text-decoration: none; }
+    header .subtitle { margin-top: 10px; font-size: 0.82rem; color: var(--gray-400); letter-spacing: 0.06em; }
+
+    /* ── 本文 ─────────────────────────────────────────── */
+    .container { max-width: 700px; margin: 0 auto; padding: 28px 16px 56px; }
+    .card { background: var(--white); border: 1px solid var(--gray-200); border-radius: 4px; padding: 24px 28px; margin-bottom: 14px; }
+    .card > h2 {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--gray-400);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .card p, .card li { font-size: 0.95rem; line-height: 1.85; }
+    .card p + p, .card p + ul, .card ul + p, .card table + ul { margin-top: 10px; }
+    .card ul, .card ol { padding-left: 1.4em; }
+    .card table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    .card th, .card td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .card th { font-size: 0.68rem; letter-spacing: 0.1em; color: var(--gray-600); }
+    .pending { background: #fefce8; border: 1px dashed #ca8a04; border-radius: 2px; padding: 0 4px; color: #a16207; } /* 未決定の値の仮置き */
+    .meta { font-size: 0.8rem; color: var(--gray-600); text-align: right; }
+    .back { display: inline-block; margin-top: 8px; font-size: 0.82rem; color: var(--gray-600); }
+
+    /* ── フッター（index.html と同じ見た目） ───────────── */
+    footer { background: var(--black); color: var(--gray-400); text-align: center; font-size: 0.68rem; letter-spacing: 0.15em; padding: 22px 16px; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="tagline">Privacy Policy</div>
+    <h1><a href="/">伊予弁ナビ</a></h1>
+    <p class="subtitle">プライバシーポリシー</p>
+  </header>
+
+  <div class="container">
+
+    <div class="card">
+      <p>磯崎 裕斗（以下「運営者」）は、伊予弁ナビ（以下「本サービス」）における利用者の個人情報を、次のとおり取り扱います。</p>
+    </div>
+
+    <div class="card">
+      <h2>1. 集める情報</h2>
+      <ul>
+        <li>アカウント情報：メールアドレス、パスワード（パスワードは暗号化された形で保存され、運営者も中身を見ることはできません）</li>
+        <li>利用の記録：利用した機能（変換・調べる・研修など）、利用日時、利用者の識別番号</li>
+        <li>研修の記録：出題数・正解数・回答の内容</li>
+        <li>入力した文章：変換や調べるモードで入力した文章</li>
+        <li>接続の情報：IPアドレス（使いすぎ・不正利用を防ぐための回数の記録に使います）</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>2. 使う目的</h2>
+      <ul>
+        <li>本サービスを提供するため（ログイン、研修の記録の表示など）</li>
+        <li>不正利用や使いすぎを防ぐため</li>
+        <li>契約先への利用状況の報告と、料金の計算のため</li>
+        <li>本サービスを良くするため（どの機能がよく使われているかなど）</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. AIの学習には使いません</h2>
+      <p>利用者が入力した文章や研修の回答を、本人の同意なく、AIの学習（モデルを作る・鍛えること）に使いません。学習に使わせていただく場合は、事前に目的と範囲を示して、同意をいただきます。</p>
+    </div>
+
+    <div class="card">
+      <h2>4. 外部のサービスへの預け先（委託）</h2>
+      <p>本サービスは、次の外部サービスを使っています（2026年12月時点。AIを自前のものに切り替えたときは、この表を書き換えてお知らせします）。これらの会社は海外にあるため、情報が海外のサーバーで扱われることがあります。</p>
+      <table>
+        <thead>
+          <tr><th>サービス</th><th>用途</th><th>所在国</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Anthropic（Claude API）</td><td>入力した文章の変換・解説</td><td>アメリカ</td></tr>
+          <tr><td>Supabase</td><td>アカウント・記録の保存</td><td>日本（東京）※運営会社はアメリカ</td></tr>
+          <tr><td>Vercel</td><td>サイトの配信</td><td>アメリカ</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>入力した文章は、変換のために Anthropic に送られます。個人情報や秘密の情報は入力しないでください。</li>
+      </ul>
+      <!-- 保守者向け: 外国にある第三者への提供として個人情報保護法が求める記載（移転先の国の制度・各社の措置）は
+           まだ書いていない。文面は専門家の確認待ち（台帳 FE-781）。確かめるまで公開の文に断定を足さない -->
+    </div>
+
+    <div class="card">
+      <h2>5. 第三者への提供</h2>
+      <p>法律で認められる場合を除き、本人の同意なく第三者に個人情報を渡しません。</p>
+    </div>
+
+    <div class="card">
+      <h2>6. 保存する期間</h2>
+      <ul>
+        <li>アカウント情報：退会するまで</li>
+        <li>利用・研修の記録：最後に使った日から1年</li>
+        <li>回数の記録（IPアドレスを含む）：90日</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>7. 開示・訂正・削除の求め</h2>
+      <p>本人から、自分の情報の開示・訂正・利用停止・削除を求められたときは、本人であることを確かめたうえで対応します。</p>
+    </div>
+
+    <div class="card">
+      <h2>8. 安全のための取り組み</h2>
+      <p>通信の暗号化、アクセスできる人の制限、使いすぎを防ぐ回数制限などを行っています。</p>
+    </div>
+
+    <div class="card">
+      <h2>9. お問い合わせ先</h2>
+      <p>磯崎 裕斗</p>
+      <!-- 保守者向け: 問い合わせ用メールアドレスは伊予弁ナビ専用のものを新しく作る方針で、まだ無い（台帳 FE-264）。
+           個人のメールアドレスは載せない -->
+      <p>メール：<span class="pending" data-pending="contact-email">（問い合わせ用メールアドレスは準備中です）</span></p>
+    </div>
+
+    <div class="card">
+      <h2>10. 改定</h2>
+      <p>内容を変えるときは、本サービス上でお知らせします。</p>
+    </div>
+
+    <!-- 保守者向け: 制定日は公開する日を入れる（台帳 FE-264） -->
+    <p class="meta">制定日：<span class="pending" data-pending="effective-date">（公開日を記入）</span></p>
+    <p><a class="back" href="/">← 伊予弁ナビへ戻る</a></p>
+
+  </div>
+
+  <footer>
+    <p><a href="/privacy.html">プライバシーポリシー</a> &nbsp;·&nbsp; <a href="/terms.html">利用規約</a> &nbsp;·&nbsp; 伊予弁ナビ</p>
+  </footer>
+
+</body>
+</html>

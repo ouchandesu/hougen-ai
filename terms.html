@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!-- 利用規約：静的なページ。JS は持たない。文面の元は運営者が承認した下書き（2026-12-23） -->
+<!-- data-pending の付いた要素は、まだ決まっていない値の仮置き。決まったら差し替え、台帳（docs/adr/未対応実装/フロントエンド.md）の行も消す -->
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>利用規約 — 伊予弁ナビ</title>
+  <style>
+    /* ── CSS変数（index.html と共通） ─────────────────── */
+    :root {
+      --black:    #0a0a0a;
+      --white:    #ffffff;
+      --gray-50:  #f7f7f7;
+      --gray-100: #efefef;
+      --gray-200: #e0e0e0;
+      --gray-400: #aaaaaa;
+      --gray-600: #666666;
+      --gray-800: #2a2a2a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial,
+                   'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      background: var(--gray-50);
+      color: var(--black);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── ヘッダー（index.html と同じ見た目） ───────────── */
+    header { background: var(--black); color: var(--white); text-align: center; padding: 44px 16px 40px; }
+    header .tagline  { font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gray-400); margin-bottom: 14px; }
+    header h1        { font-size: 2.6rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1; }
+    header h1 a      { color: inherit; text-decoration: none; }
+    header .subtitle { margin-top: 10px; font-size: 0.82rem; color: var(--gray-400); letter-spacing: 0.06em; }
+
+    /* ── 本文 ─────────────────────────────────────────── */
+    .container { max-width: 700px; margin: 0 auto; padding: 28px 16px 56px; }
+    .card { background: var(--white); border: 1px solid var(--gray-200); border-radius: 4px; padding: 24px 28px; margin-bottom: 14px; }
+    .card > h2 {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--gray-400);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .card p, .card li { font-size: 0.95rem; line-height: 1.85; }
+    .card p + p, .card p + ul, .card ul + p, .card table + ul { margin-top: 10px; }
+    .card ul, .card ol { padding-left: 1.4em; }
+    .card table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    .card th, .card td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .card th { font-size: 0.68rem; letter-spacing: 0.1em; color: var(--gray-600); }
+    .pending { background: #fefce8; border: 1px dashed #ca8a04; border-radius: 2px; padding: 0 4px; color: #a16207; } /* 未決定の値の仮置き */
+    .meta { font-size: 0.8rem; color: var(--gray-600); text-align: right; }
+    .back { display: inline-block; margin-top: 8px; font-size: 0.82rem; color: var(--gray-600); }
+
+    /* ── フッター（index.html と同じ見た目） ───────────── */
+    footer { background: var(--black); color: var(--gray-400); text-align: center; font-size: 0.68rem; letter-spacing: 0.15em; padding: 22px 16px; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="tagline">Terms of Service</div>
+    <h1><a href="/">伊予弁ナビ</a></h1>
+    <p class="subtitle">利用規約</p>
+  </header>
+
+  <div class="container">
+
+    <div class="card">
+      <h2>第1条（適用）</h2>
+      <p>この規約は、伊予弁ナビ（以下「本サービス」）を利用するすべての利用者と、運営者である磯崎 裕斗（以下「運営者」）との関係に適用されます。</p>
+    </div>
+
+    <div class="card">
+      <h2>第2条（アカウント・アクセスコード）</h2>
+      <ol>
+        <li>アカウントとアクセスコードは、契約した会社・個人と、その会社が認めた人だけが使えます。</li>
+        <li>アクセスコードとパスワードは、他人に教えたり貸したりしないでください。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>第3条（料金）</h2>
+      <ol>
+        <li>料金と支払い方法は、会社向けには個別の契約書、個人向けには別に定める料金表のとおりとします。</li>
+        <li>支払いが遅れたときは、利用を止めることがあります。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>第4条（禁止事項）</h2>
+      <ul>
+        <li>法律や公序良俗に反すること</li>
+        <li>本サービスを、自動で大量に呼び出すこと</li>
+        <li>伊予弁の学習・変換以外の目的にAIを使おうとすること</li>
+        <li>他人になりすますこと、アカウントを共有すること</li>
+        <li>本サービスや他の利用者に迷惑をかけること</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>第5条（AIの出力について）</h2>
+      <ol>
+        <li>変換・解説はAIが作るため、まちがいや不自然な表現を含むことがあります。</li>
+        <li>放送・出版などで使うときは、利用者が内容を確かめてから使ってください。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>第6条（音声について）</h2>
+      <!-- 保守者向け: 声の方式（ADR 0005）が決まったらこの条を書き直す -->
+      <p>ナレーターの音声は VOICEVOX を使っています。作った音声を公開するときは、各キャラクターの利用規約に従い、「VOICEVOX:キャラクター名」と表示してください。</p>
+    </div>
+
+    <div class="card">
+      <h2>第7条（放送の用例について）</h2>
+      <!-- 保守者向け: 許可をくれた放送局の正式な会社名と、使ってよい範囲は確かめていない（台帳 FE-781）。
+           確かめるまで、公開の文に局名や範囲を書かない -->
+      <p>本サービスに含まれる放送の用例は、放送局の許可を得て使っています。本サービスの外へ持ち出したり、転載したりしないでください。</p>
+    </div>
+
+    <div class="card">
+      <h2>第8条（サービスの変更・停止）</h2>
+      <p>運営者は、事前に知らせたうえで、本サービスの内容を変えたり、止めたりすることがあります。緊急のときは、知らせずに止めることがあります。</p>
+    </div>
+
+    <div class="card">
+      <h2>第9条（責任の範囲）</h2>
+      <!-- 保守者向け: 個人の利用者には消費者契約法が効き、軽過失を全部免責する書き方は無効になりうるため、
+           軽過失は上限つきで負う形にしてある。専門家の確認待ち（台帳 FE-781） -->
+      <p>運営者は、本サービスの利用で利用者に生じた損害について、運営者に過失がある場合に限り責任を負います。ただし、運営者の過失が軽いときは、損害が生じた月の前3か月間に利用者が支払った利用料金の合計を上限とします。運営者に故意または重大な過失があるときは、この上限はありません。</p>
+    </div>
+
+    <div class="card">
+      <h2>第10条（退会）</h2>
+      <p>利用者は、いつでも退会できます。退会すると、アカウントと記録は30日以内に削除します（法律で残す必要があるものを除く）。</p>
+    </div>
+
+    <div class="card">
+      <h2>第11条（規約の変更）</h2>
+      <p>規約を変えるときは、本サービス上でお知らせします。</p>
+    </div>
+
+    <div class="card">
+      <h2>第12条（準拠法・裁判所）</h2>
+      <p>この規約は日本の法律に従います。争いが起きたときは、松山地方裁判所を第一審の専属的合意管轄裁判所とします。</p>
+    </div>
+
+    <p>個人情報の取り扱いは、<a href="/privacy.html">プライバシーポリシー</a>に定めます。</p>
+
+    <!-- 保守者向け: 制定日は公開する日を入れる（台帳 FE-264） -->
+    <p class="meta">制定日：<span class="pending" data-pending="effective-date">（公開日を記入）</span></p>
+    <p><a class="back" href="/">← 伊予弁ナビへ戻る</a></p>
+
+  </div>
+
+  <footer>
+    <p><a href="/privacy.html">プライバシーポリシー</a> &nbsp;·&nbsp; <a href="/terms.html">利用規約</a> &nbsp;·&nbsp; 伊予弁ナビ</p>
+  </footer>
+
+</body>
+</html>

@@ -28,7 +28,7 @@ const withoutFences = (text) => text.replace(/```[\s\S]*?```/g, '');
 // 使い捨ての置き場として名前だけ出てくるもの（spec-plan-and-pr.md）。無いのが正常
 const MAY_NOT_EXIST = ['docs/specs'];
 
-const PATH_RE = /(?<![\w./-])((?:api|scripts|docs|\.agents|\.claude)\/[\w./-]*[\w/]|(?:index|admin)\.html|package\.json|AGENTS\.md)(?![\w])/g;
+const PATH_RE = /(?<![\w./-])((?:api|scripts|docs|\.agents|\.claude)\/[\w./-]*[\w/]|(?:index|admin|privacy|terms)\.html|package\.json|AGENTS\.md)(?![\w])/g;
 
 test('文書が名指しするファイルパスが実在する', () => {
   const missing = [];
@@ -63,7 +63,7 @@ test('引かれている台帳 ID が台帳に実在する', () => {
   // 台帳の行として定義されている ID（表の 1 列目）
   const defined = new Set(ledgers.flatMap((l) => [...read(l).matchAll(/^\| ((?:FE|API|DB)-\d{3}) \|/gm)].map((m) => m[1])));
 
-  const sources = [...DOCS, path.join(root, 'index.html'), path.join(root, 'admin.html'),
+  const sources = [...DOCS, ...['index.html', 'admin.html', 'privacy.html', 'terms.html'].map((f) => path.join(root, f)),
     ...walk(path.join(root, 'api'), (p) => p.endsWith('.js'))];
   const missing = [];
   for (const src of sources) {
