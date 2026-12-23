@@ -67,6 +67,10 @@
     }
     .back-link:hover { color: var(--white); border-color: var(--white); }
 
+    /* ── フッター（プライバシーポリシー・利用規約への導線） ── */
+    footer { background: var(--black); color: var(--gray-400); text-align: center; font-size: 0.68rem; letter-spacing: 0.15em; padding: 22px 16px; }
+    footer a { color: inherit; }
+
     /* ── コンテナ ─────────────────────────────────────── */
     .container { max-width: 960px; margin: 0 auto; padding: 28px 16px 60px; }
 
@@ -415,6 +419,10 @@
     </div><!-- /#dictionary -->
 
   </div><!-- /.container -->
+
+  <footer>
+    <p><a href="/privacy.html">プライバシーポリシー</a> &nbsp;·&nbsp; <a href="/terms.html">利用規約</a></p>
+  </footer>
 
   <!-- Supabase JS SDK -->
   <!-- 版を固定し、integrity（SRI）で中身を確かめる。CDN 側で書き換えられたら読み込まれない。

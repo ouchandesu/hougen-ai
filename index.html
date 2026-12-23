@@ -198,6 +198,10 @@
     .auth-submit-btn:disabled { background: var(--gray-400); cursor: not-allowed; }
     /* モーダル下部の注記 */
     .auth-form-note { font-size: 0.7rem; color: var(--gray-400); margin-top: 14px; line-height: 1.6; text-align: center; }
+    /* 新規登録の同意チェック */
+    .auth-consent { display: flex; align-items: flex-start; gap: 8px; font-size: 0.8rem; line-height: 1.6; color: var(--gray-600); margin: 2px 0 14px; cursor: pointer; }
+    .auth-consent input { margin-top: 4px; }
+    .auth-consent a { color: var(--black); }
 
     /* ── コンテナ ───────────────────────────────────────── */
     .container { max-width: 700px; margin: 0 auto; padding: 28px 16px 56px; }
@@ -623,6 +627,8 @@
 
     /* ── フッター ───────────────────────────────────────── */
     footer { background: var(--black); color: var(--gray-400); text-align: center; font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; padding: 22px 16px; }
+    footer a { color: inherit; }
+    footer .footer-links { margin-bottom: 8px; text-transform: none; } /* プライバシーポリシー・利用規約への導線 */
 
     /* ── ナレーターモード（伊予弁の読み上げ・キャラクター） ── */
     .narr-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 18px; }
@@ -687,6 +693,11 @@
         <label class="field-label" for="auth-signup-password">パスワード（10文字以上）</label>
         <input type="password" id="auth-signup-password" class="auth-input" placeholder="パスワード" autocomplete="new-password"
                onkeydown="if(event.key==='Enter' && !event.isComposing) doSignup()" />
+        <!-- 同意は自分で登録する人だけに取る。会社の利用者（アクセスコード・管理者が作るアカウント）の同意は契約で扱う -->
+        <label class="auth-consent" for="auth-signup-consent">
+          <input type="checkbox" id="auth-signup-consent" required />
+          <span><a href="/terms.html" target="_blank" rel="noopener">利用規約</a>と<a href="/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>に同意する</span>
+        </label>
         <button id="auth-signup-btn" class="auth-submit-btn" onclick="doSignup()">新規登録</button>
         <p class="auth-form-note">登録後、確認メールが届きます。メール内のリンクをクリックするとログインできます。</p>
       </div>
@@ -1041,6 +1052,7 @@
   </div><!-- /.container -->
 
   <footer>
+    <p class="footer-links"><a href="/privacy.html">プライバシーポリシー</a> &nbsp;·&nbsp; <a href="/terms.html">利用規約</a></p>
     <p>Powered by Claude API &nbsp;·&nbsp; 伊予弁ナビ &copy; 2024</p>  <!-- フッター表記も伊予弁ナビに変更 -->
   </footer>
 
@@ -1186,6 +1198,8 @@
       const password = document.getElementById('auth-signup-password').value;
       if (!email || !password)    { showAuthMsg('error', 'メールアドレスとパスワードを入力してください。'); return; }
       if (password.length < 10)   { showAuthMsg('error', 'パスワードは10文字以上にしてください。'); return; }
+      // 規約とプライバシーポリシーへの同意が無ければ送らない（画面側の確認。会社の利用者の同意は契約で扱う）
+      if (!document.getElementById('auth-signup-consent').checked) { showAuthMsg('error', '利用規約とプライバシーポリシーへの同意が必要です。'); return; }
 
       setAuthLoading(true, 'auth-signup-btn');
       const { error } = await sbClient.auth.signUp({ email, password });
