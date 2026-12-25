@@ -740,7 +740,7 @@
     <div id="search-mode">
 
       <div class="card">
-        <h2>伊予弁・単語を入力</h2>                                    <!-- 伊予弁固定の入力カード見出し -->
+        <h2 data-region-text="{dialect}・単語を入力">伊予弁・単語を入力</h2>                                    <!-- 伊予弁固定の入力カード見出し -->
 
         <!-- 地域選択は廃止し、伊予弁（愛媛県）に固定表示する -->
         <div class="field-label">地域</div>                            <!-- 地域ラベル（表示のみ） -->
@@ -756,6 +756,7 @@
         <textarea
           id="dialect-input"
           placeholder="伊予弁を入力してください（例：ほいじゃ）"
+          data-region-placeholder="{dialect}を入力してください（例：ほいじゃ）"
         ></textarea>                                                  <!-- 伊予弁入力欄（プレースホルダーも伊予弁に変更） -->
         <button id="search-btn" onclick="searchDialect()">調べる</button>
       </div>
@@ -938,7 +939,7 @@
     <div id="convert-mode" style="display:none">                   <!-- 変換モード全体（初期は非表示） -->
 
       <div class="card">                                          <!-- 入力カード -->
-        <h2>標準語 → 伊予弁 変換</h2>                              <!-- カード見出し -->
+        <h2 data-region-text="標準語 → {dialect} 変換">標準語 → 伊予弁 変換</h2>                              <!-- カード見出し -->
 
         <div class="sample-buttons-area">                         <!-- 例文ボタンエリア -->
           <div class="sample-buttons-label">例文</div>            <!-- 例文の見出し -->
@@ -956,7 +957,7 @@
           id="convert-input"
           placeholder="標準語の文章を入力してください（例：今日はありがとうございました）"
         ></textarea>                                              <!-- 標準語の入力欄 -->
-        <button id="convert-btn" onclick="convertText()">伊予弁に変換</button> <!-- 変換実行ボタン -->
+        <button id="convert-btn" onclick="convertText()" data-region-text="{dialect}に変換">伊予弁に変換</button> <!-- 変換実行ボタン -->
       </div>
 
       <div id="convert-error-msg"></div>                          <!-- 変換モード用エラー表示 -->
@@ -969,9 +970,9 @@
       <div id="convert-result-area" class="card">                 <!-- 変換結果カード（初期は非表示） -->
         <h2>変換結果</h2>                                         <!-- 結果カード見出し -->
         <div class="result-section">                             <!-- 伊予弁変換文セクション -->
-          <div class="label">伊予弁</div>                         <!-- ラベル -->
+          <div class="label" data-region-text="{dialect}">伊予弁</div>                         <!-- ラベル -->
           <div class="value" id="convert-output"></div>           <!-- 変換文（変わった箇所はチップ）を表示する -->
-          <div class="convert-hint">下線の箇所を押すと、伊予弁と標準語を切り替えられます</div>
+          <div class="convert-hint" data-region-text="下線の箇所を押すと、{dialect}と標準語を切り替えられます">下線の箇所を押すと、伊予弁と標準語を切り替えられます</div>
           <div class="convert-note" id="convert-note" style="display:none">
             AIの区切りが原文と一部異なります。原文と見比べてからお使いください。
           </div>
@@ -982,7 +983,7 @@
           </div>
         </div>
         <div class="result-section">                             <!-- 対応表セクション -->
-          <div class="label">変換箇所（標準語 → 伊予弁・言い換え候補）</div> <!-- ラベル -->
+          <div class="label" data-region-text="変換箇所（標準語 → {dialect}・言い換え候補）">変換箇所（標準語 → 伊予弁・言い換え候補）</div> <!-- ラベル -->
           <div id="convert-mappings"></div>                       <!-- 各変換箇所の対応をJSで描画する -->
         </div>
       </div>
@@ -995,7 +996,7 @@
     <!-- ════════════════════════════════════════════════════ -->
     <div id="narrator-mode" style="display:none">
       <div class="card">
-        <h2>伊予弁ナレーター</h2>
+        <h2 data-region-text="{dialect}ナレーター">伊予弁ナレーター</h2>
         <label class="field-label">キャラクター</label>
         <div class="narr-chars" id="narr-chars"></div>
 
@@ -1007,15 +1008,15 @@
           <div class="narr-slider"><label>間の長さ <span id="narr-pause-v"></span></label><input type="range" id="narr-pause" min="0" max="2" step="0.01" oninput="narrSlider()"></div>
         </div>
 
-        <label class="field-label" for="narr-std-input">標準語から、キャラの話し方で伊予弁にする</label>
+        <label class="field-label" for="narr-std-input" data-region-text="標準語から、キャラの話し方で{dialect}にする">標準語から、キャラの話し方で伊予弁にする</label>
         <textarea id="narr-std-input" maxlength="500" placeholder="標準語の文を入力（例：私は今日、松山の商店街を歩いてきました）"></textarea>
         <div class="narr-row">
-          <button id="narr-convert-btn" class="sample-btn" onclick="narrConvert()">キャラの話し方で伊予弁にする</button>
+          <button id="narr-convert-btn" class="sample-btn" onclick="narrConvert()" data-region-text="キャラの話し方で{dialect}にする">キャラの話し方で伊予弁にする</button>
           <span class="convert-hint" id="narr-style-hint"></span>
         </div>
 
-        <label class="field-label" for="narr-input">読み上げる伊予弁</label>
-        <textarea id="narr-input" placeholder="伊予弁の文を入力（変換モードの結果から「この文を読み上げる」でも入ります）"></textarea>
+        <label class="field-label" for="narr-input" data-region-text="読み上げる{dialect}">読み上げる伊予弁</label>
+        <textarea id="narr-input" placeholder="伊予弁の文を入力（変換モードの結果から「この文を読み上げる」でも入ります）" data-region-placeholder="{dialect}の文を入力（変換モードの結果から「この文を読み上げる」でも入ります）"></textarea>
         <div class="narr-row">
           <button id="narr-play" class="sample-btn" onclick="narrPlay()">▶ 読み上げる</button>
           <button class="sample-btn" onclick="narrDownload()">音声を保存</button>
@@ -1039,7 +1040,8 @@
           <input id="narr-new-catch" maxlength="40" placeholder="口ぐせ・語尾（例：〜じゃけん）※合う文にだけ使います">
           <input id="narr-new-persona" maxlength="80" placeholder="性格・話し方（例：のんびり、やさしい）">
         </div>
-        <div class="convert-hint">上の「声の調整」の値がそのまま保存されます。保存したキャラはこの端末に残ります。
+        <div class="convert-hint" data-region-text="上の「声の調整」の値がそのまま保存されます。保存したキャラはこの端末に残ります。
+          話し方（濃さ・一人称・口ぐせ・性格）は「キャラの話し方で{dialect}にする」で使います。口ぐせは、{dialect}として自然に合う文にだけ入ります。">上の「声の調整」の値がそのまま保存されます。保存したキャラはこの端末に残ります。
           話し方（濃さ・一人称・口ぐせ・性格）は「キャラの話し方で伊予弁にする」で使います。口ぐせは、伊予弁として自然に合う文にだけ入ります。</div>
         <div class="narr-row">
           <button class="sample-btn" onclick="narrSaveChar()">このキャラを保存</button>
@@ -1068,6 +1070,9 @@
     //  Supabase クライアント・セッション状態
     // ════════════════════════════════════════════════════════
 
+    // 画面の文言に使う方言名。既定値で、/api/config が取れたら applyRegion が TARGET_REGION の値に替える
+    var DIALECT = '伊予弁';
+
     let sbClient  = null;  // Supabase クライアント（初期化後に設定）
     let sbSession = null;  // 現在のセッション
     let sbUser    = null;  // 現在のユーザー
@@ -1083,6 +1088,10 @@
       });
       document.title = fill('{dialect}ナビ - アナウンサー向け{dialect}学習ツール');
       FIXED_REGION = fill('{dialect}（{prefecture}）');
+      DIALECT = r.dialect;
+      document.querySelectorAll('[data-region-placeholder]').forEach(function(el) {
+        el.setAttribute('placeholder', fill(el.getAttribute('data-region-placeholder')));
+      });
     }
 
     // /api/config を取得して Supabase を初期化する
@@ -1334,7 +1343,7 @@
       const dialect     = document.getElementById('dialect-input').value.trim();  // 入力された伊予弁を取得する
       const regionValue = FIXED_REGION;                                           // 地域は伊予弁に固定する
 
-      if (!dialect) { showError('伊予弁または単語を入力してください。'); return; }
+      if (!dialect) { showError(DIALECT + 'または単語を入力してください。'); return; }
       if (!hasAuth()) { showError('アクセスコードを入力するか、ログインしてください。'); return; }
 
       hideError();
@@ -1544,7 +1553,7 @@
         chip.type = 'button';
         chip.className = 'convert-chip' + (convertState.choices[i].useDialect ? '' : ' is-standard');
         chip.textContent = segmentTextAt(i);
-        chip.title = convertState.choices[i].useDialect ? '標準語「' + s.standard + '」に戻す' : '伊予弁にする';
+        chip.title = convertState.choices[i].useDialect ? '標準語「' + s.standard + '」に戻す' : DIALECT + 'にする';
         chip.addEventListener('click', function() { setSegmentChoice(i, { useDialect: !convertState.choices[i].useDialect }); });
         out.appendChild(chip);
       });
@@ -1569,7 +1578,7 @@
         box.checked = c.useDialect;
         box.addEventListener('change', function() { setSegmentChoice(i, { useDialect: box.checked }); });
         toggle.appendChild(box);
-        toggle.appendChild(document.createTextNode('伊予弁'));
+        toggle.appendChild(document.createTextNode(DIALECT));
 
         const std = document.createElement('span');
         std.className = 'convert-map-std';
@@ -1634,7 +1643,7 @@
     // 変換ボタンの有効/無効・ラベル切替
     function setConvertButtonState(e) {
       const btn = document.getElementById('convert-btn');
-      btn.disabled = !e; btn.textContent = e ? '伊予弁に変換' : '変換中...';
+      btn.disabled = !e; btn.textContent = e ? DIALECT + 'に変換' : '変換中...';
     }
     // 変換モードのエラー表示
     function showConvertError(msg) {
@@ -2278,7 +2287,7 @@
         const wav = await narrSynthesize(text);
         const a = document.createElement('a');
         a.href = URL.createObjectURL(wav);
-        a.download = '伊予弁_' + narrState.current.name + '.wav';
+        a.download = DIALECT + '_' + narrState.current.name + '.wav';
         a.click();
         setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
       } catch (err) {
@@ -2323,7 +2332,7 @@
       const c = narrState.current;
       const st = narrStyleOf(c);
       const btn = document.getElementById('narr-convert-btn');
-      btn.disabled = true; narrStatus(c.name + 'の話し方で伊予弁にしています…');
+      btn.disabled = true; narrStatus(c.name + 'の話し方で' + DIALECT + 'にしています…');
       try {
         const res = await fetch('/api/convert', {
           method: 'POST',
@@ -2341,10 +2350,10 @@
         const out = segments.map(function(s) { return s.text !== undefined ? String(s.text) : String(s.iyoben || s.standard || ''); }).join('');
         if (!out) throw new Error('変換結果が空でした');
         document.getElementById('narr-input').value = out;     // textarea の value なので HTML として解釈されない
-        narrStatus(c.name + 'の話し方で伊予弁にしました。「▶ 読み上げる」で声にできます' +
+        narrStatus(c.name + 'の話し方で' + DIALECT + 'にしました。「▶ 読み上げる」で声にできます' +
           (data.matchesInput === false ? '（AI の区切りが原文と一部異なります。原文と見比べてください）' : ''));
       } catch (err) {
-        narrStatus('伊予弁にできませんでした：' + err.message, true);
+        narrStatus(DIALECT + 'にできませんでした：' + err.message, true);
       } finally {
         btn.disabled = false;
       }

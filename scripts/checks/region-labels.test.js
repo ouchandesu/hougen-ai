@@ -37,3 +37,22 @@ test('HTML に書いた既定の表記は、型を今の TARGET_REGION で埋め
   }
   assert.match(html, new RegExp(`var FIXED_REGION = '${fill('{dialect}（{prefecture}）')}'`));
 });
+
+test('入力欄の例文（placeholder）も型を持ち、既定値は型を埋めたものと同じ', () => {
+  const fill = (t) => t.split('{dialect}').join(TARGET_REGION.dialect).split('{prefecture}').join(TARGET_REGION.prefecture);
+  const tags = [...html.matchAll(/<(?:textarea|input)\b[^>]*data-region-placeholder="[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(tags.length >= 2);
+  for (const t of tags) {
+    assert.strictEqual(t.match(/\splaceholder="([^"]*)"/)[1], fill(t.match(/data-region-placeholder="([^"]*)"/)[1]));
+  }
+});
+
+test('script の中で方言名を文字列に直書きしない（既定値の DIALECT と FIXED_REGION だけ）', () => {
+  const script = html.slice(html.lastIndexOf('<script>'), html.lastIndexOf('</script>'));
+  const name = TARGET_REGION.dialect;
+  const hits = script.split('\n')
+    .map((line) => line.replace(/\/\/.*$/, ''))              // 行末のコメントは見ない
+    .filter((line) => new RegExp(`['"\`][^'"\`]*${name}[^'"\`]*['"\`]`).test(line))
+    .filter((line) => !/var (DIALECT|FIXED_REGION) = /.test(line));
+  assert.deepStrictEqual(hits, []);
+});

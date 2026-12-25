@@ -351,7 +351,7 @@
 
     <!-- 伊予弁の辞書（ADR 0004）。ログイン後、集計とは別に読み込む -->
     <div id="dictionary" style="display:none">
-      <div class="section-title">伊予弁の辞書</div>
+      <div class="section-title" id="dict-title">伊予弁の辞書</div>
       <div class="card">
         <div class="dict-toolbar">
           <input id="dict-filter" class="dict-input" type="search" placeholder="語・意味で絞り込み" oninput="renderDictionary()">
@@ -441,6 +441,10 @@
         // /api/config から Supabase 設定を取得する
         const cfgRes = await fetch('/api/config');
         const cfg    = await cfgRes.json();
+        // 辞書の見出しの方言名を TARGET_REGION に合わせる（textContent なので HTML としては解釈しない）
+        if (cfg.region && typeof cfg.region.dialect === 'string' && cfg.region.dialect) {
+          document.getElementById('dict-title').textContent = cfg.region.dialect + 'の辞書';
+        }
 
         if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
           showError('設定エラー', 'Supabase が設定されていません。Vercel 環境変数を確認してください。');
