@@ -3,6 +3,8 @@
 // これらを直接 HTML に書かずここで返すことで、
 // Vercel 環境変数を唯一の設定ソースに保てる
 
+const { TARGET_REGION } = require('./_dialect'); // 対象の方言（ADR 0003）。画面の表記もここから出す
+
 module.exports = function handler(req, res) {
   // GET 以外は拒否する
   if (req.method !== 'GET') {
@@ -20,5 +22,8 @@ module.exports = function handler(req, res) {
 
   // どちらかが未設定の場合は Supabase 未設定として空値を返す
   // フロントはこれを受けて「ACCESS_CODE のみモード」にフォールバックする
-  return res.status(200).json({ supabaseUrl, supabaseAnonKey, allowSignup });
+  // 画面に出す方言名と都道府県名（公開してよい値だけ。プロンプト用の語尾・禁止表現などは渡さない）
+  const region = { dialect: TARGET_REGION.dialect, prefecture: TARGET_REGION.prefecture };
+
+  return res.status(200).json({ supabaseUrl, supabaseAnonKey, allowSignup, region });
 };
