@@ -6,7 +6,7 @@ const { logUsage }   = require('./_log');    // 利用ログ記録ユーティ�
 const { TARGET_REGION, normalizeLevel, naturalnessRule, levelRule, purityRule, jsonOnlyRule } = require('./_dialect'); // 対象地域と共通ルールを読み込む
 const { normalizeConvert } = require('./_normalize'); // モデル出力を応答の形へ整える
 const { loadConvertExamples, pickSimilar, examplesRule } = require('./_examples'); // 放送の用例（実際に話された伊予弁）
-const { MAX, bodyOf, checkText, checkCharacter, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
+const { MODEL, MAX, bodyOf, checkText, checkCharacter, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
 const { characterRule } = require('./_character'); // キャラクターの話し方（口調のヒント）
 
 module.exports = async function handler(req, res) {
@@ -90,7 +90,7 @@ segments の作り方：
         'content-type':      'application/json',
       },
       body: JSON.stringify({
-        model:      'claude-sonnet-4-6',      // 使用モデル（他エンドポイントと統一）
+        model:      MODEL,                  // 使用モデル（api/_limits.js の MODEL）
         max_tokens: 4096,                     // 最大トークン数（segments は区切りごとに出るので長くなる）
         messages:   [{ role: 'user', content: prompt }], // プロンプトを送信する
       }),

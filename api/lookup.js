@@ -6,7 +6,7 @@ const { logUsage }   = require('./_log');
 const { TARGET_REGION, purityRule, jsonOnlyRule } = require('./_dialect'); // 対象地域と共通ルールを読み込む
 const { publicEntry } = require('./_vocab');                                  // 画面に返す語の形（研修と同じ）
 const { loadPublishedEntries, loadBroadcastExamples, findByWord, vocabRule } = require('./_dictionary'); // 辞書（ADR 0004）
-const { MAX, bodyOf, checkText, enforceQuota, failUpstream, failInternal } = require('./_limits');       // 入力の確認・回数上限・返すエラー文
+const { MODEL, MAX, bodyOf, checkText, enforceQuota, failUpstream, failInternal } = require('./_limits');       // 入力の確認・回数上限・返すエラー文
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -89,7 +89,7 @@ ${jsonOnlyRule()}
         'content-type':      'application/json',
       },
       body: JSON.stringify({
-        model:      'claude-sonnet-4-6',
+        model:      MODEL,                  // 使用モデル（api/_limits.js の MODEL）
         max_tokens: 2048,
         messages:   [{ role: 'user', content: prompt }],
       }),

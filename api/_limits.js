@@ -2,6 +2,9 @@
 // convert / lookup / quiz が使う。入力の長さに上限が無いと、1 回の呼び出しで大量のトークンを使われる。
 // 回数の数え上げは Supabase の RPC bump_api_quota（定義は docs/sql/api-quota.sql。リポジトリの外で人間が適用する）
 
+// ── 使う Anthropic のモデル（convert / lookup / quiz はここだけを見る。直書きは model-id.test.js が止める） ──
+const MODEL = 'claude-sonnet-4-6';
+
 // ── 入力の上限（文字数。サロゲートペアも 1 文字と数える） ──────────
 const MAX = {
   convertText:  500,  // 変換する標準語の文章
@@ -191,7 +194,7 @@ function failInternal(res, where, err) {
 }
 
 module.exports = {
-  MAX, MESSAGES, DEFAULT_LIMITS,
+  MODEL, MAX, MESSAGES, DEFAULT_LIMITS,
   bodyOf, checkText, checkId, checkIdList, checkCharacter,
   clientIp, quotaKey, limitFrom, dailyLimit, bumpQuota, enforceQuota,
   failUpstream, failInternal,

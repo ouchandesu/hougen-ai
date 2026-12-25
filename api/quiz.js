@@ -8,7 +8,7 @@ const { TARGET_REGION, purityRule, jsonOnlyRule } = require('./_dialect'); // �
 const { CHOICE_KINDS, normalizeChoiceQuestion } = require('./_normalize');  // 2択の出題を応答の形へ整える
 const { publicEntry, findEntry, pickEntry } = require('./_vocab');          // 語の選び方と画面に返す形
 const { loadPublishedEntries, vocabRule } = require('./_dictionary');       // 辞書の読み出しと資料を正とする指示
-const { MAX, bodyOf, checkText, checkId, checkIdList, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
+const { MODEL, MAX, bodyOf, checkText, checkId, checkIdList, enforceQuota, failUpstream, failInternal } = require('./_limits'); // 入力の確認・回数上限・返すエラー文
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -169,7 +169,7 @@ ${jsonOnlyRule()}
         'content-type':      'application/json',
       },
       body: JSON.stringify({
-        model:      'claude-sonnet-4-6',
+        model:      MODEL,                  // 使用モデル（api/_limits.js の MODEL）
         max_tokens: 1024,
         messages:   [{ role: 'user', content: prompt }],
       }),
